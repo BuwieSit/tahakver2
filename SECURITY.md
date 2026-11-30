@@ -29,10 +29,10 @@
 | SEC-03 | 🟠 HIGH | Logout does not invalidate the Supabase session | `src/layouts/AdminLayout.jsx` | ✅ Resolved |
 | SEC-04 | 🟠 HIGH | `dangerouslySetInnerHTML` used to inject a style block | `src/components/LoadingScreen.jsx` | ✅ Resolved |
 | SEC-05 | 🟠 HIGH | 15 npm dependency vulnerabilities (11 high) | `package.json` | ✅ Resolved |
-| SEC-06 | 🟠 HIGH | All data mutations are localStorage-only; data is fully client-controlled | `src/contexts/DataContext.jsx` | 🔄 Pending Supabase |
+| SEC-06 | 🟠 HIGH | All data mutations are localStorage-only; data is fully client-controlled | `src/contexts/DataContext.jsx` | ✅ Resolved |
 | SEC-07 | 🟡 MEDIUM | No server-side input validation on any form | `AccessForm.jsx`, `Booking.jsx` | 🔄 Pending Supabase |
 | SEC-08 | 🟡 MEDIUM | Supabase anon key is public; RLS status unverified | `src/supaBaseClient.js` | 🔄 Pending Supabase |
-| SEC-09 | 🟡 MEDIUM | Booking and contact forms silently discard all submissions | `Booking.jsx`, `ContactForm.jsx` | 🔄 Pending Supabase |
+| SEC-09 | 🟡 MEDIUM | Booking and contact forms silently discard all submissions | `Booking.jsx`, `ContactForm.jsx` | ✅ Resolved |
 | SEC-10 | 🟡 MEDIUM | Price stored as locale-formatted string, not a number | `DataContext.jsx`, `ManagePackages.jsx` | ✅ Resolved |
 | SEC-11 | 🟡 MEDIUM | Weak email validation (`includes("@")` only) | `src/components/AccessForm.jsx` | ✅ Resolved |
 | SEC-12 | 🔵 LOW | No HTTP security headers (CSP, X-Frame-Options, etc.) | `vercel.json` | ✅ Resolved |
@@ -82,7 +82,7 @@ This bypass also completely skips Supabase auth, meaning no rate limiting, no au
 
 **File:** `src/main.jsx`, lines 57–67  
 **Status:** ✅ Resolved — Oct 30, 2026  
-**Fix applied:** Created `src/components/ProtectedRoute.jsx`. It calls `supabase.auth.getSession()` on mount, checks that a session exists and that `user.user_metadata.role === 'admin'`, and redirects to `/access` for any unauthorised visitor. All `/admin/*` routes in `main.jsx` are now wrapped: `element: <ProtectedRoute requiredRole="admin"><AdminLayout /></ProtectedRoute>`.
+**Fix applied:** Created `src/components/ProtectedRoute.jsx`. It calls `supabase.auth.getSession()` on mount, checks that a session exists, verifies the required role against `user_roles` with app/user metadata fallbacks, and redirects to `/access` for any unauthorised visitor. `src/components/AccessForm.jsx` also routes admins to `/admin` after successful sign-in based on the same role sources. All `/admin/*` routes in `main.jsx` are wrapped: `element: <ProtectedRoute requiredRole="admin"><AdminLayout /></ProtectedRoute>`.
 
 **What it is:**  
 Every admin route is rendered unconditionally. There is no `ProtectedRoute`, no `RequireAuth` wrapper, no `supabase.auth.getSession()` call, and no role check anywhere in the router or layout:
@@ -262,7 +262,8 @@ After updating, run `npm audit` again and verify the count drops to zero. Pin ex
 ### SEC-06 — 🟠 HIGH: All Data Mutations Are localStorage-Only; Data Is Fully Client-Controlled
 
 **Files:** `src/contexts/DataContext.jsx`, `src/pages/AdminPages/ManagePackages.jsx`, `src/pages/AdminPages/ManageActivities.jsx`  
-**Status:** ⚠️ Open
+**Status:** ✅ Resolved — Dec 1, 2026
+**Fix applied:** `ManagePackages.jsx` and `ManageActivities.jsx` now fetch their tables from Supabase and persist add, edit, and delete operations there. Successful changes update local page state and synchronize active rows through `DataContext` to the existing local cache.
 
 **What it is:**  
 The `packages` and `activities` arrays are stored exclusively in the browser's `localStorage` under the keys `tahak_packages` and `tahak_activities`. All CRUD operations (add, edit, delete) made in the admin panel write only to React state and then sync to localStorage — nothing is persisted to Supabase.
@@ -351,7 +352,8 @@ Whether this is dangerous depends entirely on whether Row Level Security (RLS) i
 ### SEC-09 — 🟡 MEDIUM: Booking and Contact Forms Silently Discard All Submissions
 
 **Files:** `src/pages/TouristPages/Booking.jsx` lines 37–41, `src/components/ContactForm.jsx` lines 7–13  
-**Status:** ⚠️ Open
+**Status:** ✅ Resolved — Nov 30, 2026
+**Fix applied:** Booking inquiries now go through `api/bookings.js`, which rate-limits, validates, and inserts to Supabase; the contact form inserts to `contact_messages` directly. Both forms show success only after a successful insert.
 
 **What it is:**  
 Both forms simulate submission with a `setTimeout` and show a success confirmation. No data is sent anywhere:
@@ -600,5 +602,6 @@ Address findings in this order before any production deployment:
 | Date | Action | Finding(s) |
 |---|---|---|
 | Oct 30, 2026 | Initial audit completed | SEC-01 through SEC-15 identified |
+| Dec 1, 2026 | Persisted package and activity admin CRUD to Supabase | SEC-06 |
 
 *When a finding is fixed, add a row here and update the finding's status to ✅ Resolved.*

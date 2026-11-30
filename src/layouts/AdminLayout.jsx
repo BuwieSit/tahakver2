@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { supabase } from '../supaBaseClient';
+import '../admin.css';
 import { 
   LayoutDashboard, 
   Package, 
@@ -20,7 +21,7 @@ import {
 } from 'lucide-react';
 
 const AdminLayout = () => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => !window.matchMedia('(max-width: 60rem)').matches);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([
     { id: 1, title: 'New Booking', message: 'Juan Dela Cruz booked Ugnayan Experience', time: '2 mins ago', type: 'success', read: false },
@@ -67,6 +68,9 @@ const AdminLayout = () => {
     { icon: <Users size={20} />, label: 'Users', path: '/admin/users' },
     { icon: <Settings size={20} />, label: 'Settings', path: '/admin/settings' },
   ];
+  const currentPage = location.pathname === '/admin'
+    ? 'Dashboard'
+    : menuItems.find(item => item.path === location.pathname)?.label || 'Admin';
 
   // SEC-03: Properly invalidate the Supabase session on logout
   const handleLogout = async () => {
@@ -75,18 +79,26 @@ const AdminLayout = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-gray-950 text-gray-100">
+    <div className="admin-shell flex min-h-screen bg-gray-950 text-gray-100" data-sidebar-open={isSidebarOpen}>
+      <button
+        type="button"
+        aria-label="Close navigation"
+        className="admin-sidebar-scrim"
+        onClick={() => setIsSidebarOpen(false)}
+      />
       {/* Sidebar */}
       <aside 
         className={`${
-          isSidebarOpen ? 'w-64' : 'w-20'
-        } bg-gray-900 border-r border-gray-800 transition-all duration-300 flex flex-col fixed h-full z-50`}
+          isSidebarOpen ? 'admin-sidebar-expanded' : 'admin-sidebar-collapsed'
+        } admin-sidebar bg-gray-900 border-r border-gray-800 flex flex-col fixed h-full z-50`}
       >
         <div className="p-6 flex items-center justify-between">
-          {isSidebarOpen && <span className="text-xl font-bold text-emerald-500">TAHAK Admin</span>}
+          {isSidebarOpen && <span className="text-lg font-semibold tracking-tight text-gray-100">TAHAK <span className="text-emerald-400">Admin</span></span>}
           <button 
+            type="button"
+            aria-label={isSidebarOpen ? 'Collapse navigation' : 'Expand navigation'}
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="p-1 hover:bg-gray-800 rounded-lg transition-colors"
+            className="admin-icon-button"
           >
             {isSidebarOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -97,9 +109,15 @@ const AdminLayout = () => {
             <Link
               key={item.path}
               to={item.path}
-              className={`flex items-center gap-4 px-3 py-3 rounded-xl transition-all group ${
+              aria-current={location.pathname === item.path ? 'page' : undefined}
+              aria-label={!isSidebarOpen ? item.label : undefined}
+              onClick={() => {
+                if (window.matchMedia('(max-width: 60rem)').matches) setIsSidebarOpen(false);
+              }}
+              title={!isSidebarOpen ? item.label : undefined}
+              className={`admin-nav-link flex items-center gap-4 px-3 py-3 transition-colors group ${
                 location.pathname === item.path 
-                  ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/20' 
+                  ? 'admin-nav-link-active text-white' 
                   : 'hover:bg-gray-800 text-gray-400 hover:text-white'
               }`}
             >
@@ -111,8 +129,9 @@ const AdminLayout = () => {
 
         <div className="p-4 border-t border-gray-800">
           <button 
+            type="button"
             onClick={handleLogout}
-            className="flex items-center gap-4 px-3 py-3 w-full text-gray-400 hover:text-red-400 hover:bg-red-400/10 rounded-xl transition-all"
+            className="admin-nav-link flex items-center gap-4 px-3 py-3 w-full text-gray-400 hover:text-red-400 hover:bg-red-400/10 transition-colors"
           >
             <LogOut size={20} />
             {isSidebarOpen && <span className="font-medium">Logout</span>}
@@ -121,15 +140,21 @@ const AdminLayout = () => {
       </aside>
 
       {/* Main Content Area */}
-      <div className={`${isSidebarOpen ? 'ml-64' : 'ml-20'} flex-1 flex flex-col transition-all duration-300`}>
+      <div className="admin-content flex min-w-0 flex-1 flex-col">
         {/* Top Header */}
-        <header className="h-20 bg-gray-900/50 backdrop-blur-md border-b border-gray-800 px-8 flex items-center justify-between sticky top-0 z-40">
-          <div className="relative w-96 hidden md:block">
+        <header className="admin-topbar bg-gray-950/95 border-b border-gray-800 px-7 flex items-center justify-between sticky top-0 z-40">
+          <div className="flex min-w-0 items-center gap-4">
+            <button type="button" aria-label="Open navigation" onClick={() => setIsSidebarOpen(true)} className="admin-icon-button admin-mobile-menu">
+              <Menu size={19} />
+            </button>
+            <h1 className="truncate text-sm font-medium text-gray-300">{currentPage}</h1>
+          </div>
+          <div className="relative w-80 hidden lg:block">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
             <input 
               type="text" 
               placeholder="Search data, users, bookings..." 
-              className="w-full bg-gray-950/50 border border-gray-800 rounded-xl py-2 pl-10 pr-4 focus:outline-none focus:border-emerald-500/50 transition-all text-sm"
+              className="admin-search-input admin-global-search"
             />
           </div>
 
@@ -137,12 +162,15 @@ const AdminLayout = () => {
             {/* Notifications */}
             <div className="relative" ref={notificationRef}>
               <button 
+                type="button"
+                aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
+                aria-expanded={showNotifications}
                 onClick={() => setShowNotifications(!showNotifications)}
-                className="p-2.5 bg-gray-800 hover:bg-gray-700 rounded-xl transition-all relative group"
+                className="admin-icon-button relative"
               >
                 <Bell size={20} className="text-gray-400 group-hover:text-white" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-2 right-2 w-4 h-4 bg-red-500 text-[10px] font-bold flex items-center justify-center rounded-full border-2 border-gray-800">
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-gray-950 bg-red-600 px-0.5 text-[10px] font-bold">
                     {unreadCount}
                   </span>
                 )}
@@ -150,10 +178,10 @@ const AdminLayout = () => {
 
               {/* Notification Dropdown */}
               {showNotifications && (
-                <div className="absolute right-0 mt-4 w-80 bg-gray-900 border border-gray-800 rounded-2xl shadow-2xl overflow-hidden animate__animated animate__fadeIn">
+                <div className="absolute right-0 mt-3 w-80 max-w-[calc(100vw-2rem)] bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
                   <div className="p-4 border-b border-gray-800 flex justify-between items-center">
                     <h3 className="font-bold">Notifications</h3>
-                    <button onClick={markAllAsRead} className="text-xs text-emerald-500 hover:underline">Mark all as read</button>
+                    <button onClick={markAllAsRead} className="text-xs text-emerald-400 hover:underline">Mark all as read</button>
                   </div>
                   <div className="max-h-[400px] overflow-y-auto">
                     {notifications.length > 0 ? (
@@ -179,7 +207,7 @@ const AdminLayout = () => {
                       <div className="p-8 text-center text-gray-500 text-sm">No new notifications</div>
                     )}
                   </div>
-                  <button className="w-full p-3 text-xs text-gray-400 hover:text-white hover:bg-gray-800 transition-all font-medium border-t border-gray-800">
+                  <button className="w-full p-3 text-xs text-gray-400 hover:text-white hover:bg-gray-800 transition-colors font-medium border-t border-gray-800">
                     See All Notifications
                   </button>
                 </div>
@@ -189,10 +217,10 @@ const AdminLayout = () => {
             <div className="h-8 w-px bg-gray-800 mx-2" />
 
             {/* Profile */}
-            <div className="flex items-center gap-3 pl-2 group cursor-pointer">
+            <div className="flex items-center gap-3 pl-2">
               <div className="text-right hidden sm:block">
-                <p className="text-sm font-bold text-gray-200 group-hover:text-emerald-500 transition-colors">Admin Buwie</p>
-                <p className="text-[10px] text-gray-500 font-medium uppercase tracking-wider">Super Admin</p>
+                <p className="text-sm font-medium text-gray-200">Admin Buwie</p>
+                <p className="text-xs text-gray-500">Super Admin</p>
               </div>
               <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center font-bold text-white shadow-lg shadow-emerald-900/20">
                 BS
@@ -202,7 +230,7 @@ const AdminLayout = () => {
         </header>
 
         {/* Main Content */}
-        <main className="p-8">
+        <main className="admin-main p-8">
           <Outlet />
         </main>
       </div>

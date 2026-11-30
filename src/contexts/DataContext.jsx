@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import kapwa1 from "../assets/TOUR_PACKAGES/kapwa1.png";
 import ugnayan1 from "../assets/TOUR_PACKAGES/ugnayan1.png";
 import samasama1 from "../assets/TOUR_PACKAGES/samasama1.png";
+import { supabase } from '../supaBaseClient';
 
 const DataContext = createContext();
 
@@ -114,6 +115,44 @@ export const DataProvider = ({ children }) => {
       console.error("Failed to save activities to localStorage", e);
     }
   }, [activities]);
+
+  // Keep the app immediately usable from defaults/cache, then refresh from Supabase.
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadLiveData = async () => {
+      try {
+        const [packagesResult, activitiesResult] = await Promise.all([
+          supabase.from('packages').select('*').eq('is_active', true).order('id'),
+          supabase.from('activities').select('*').eq('is_active', true).order('id'),
+        ]);
+
+        if (!isMounted) return;
+
+        if (packagesResult.error) {
+          console.error('Failed to load packages from Supabase', packagesResult.error);
+        } else if (packagesResult.data) {
+          const packageImages = { 1: kapwa1, 2: ugnayan1, 3: samasama1 };
+          setPackages(packagesResult.data.map(pkg => ({
+            ...pkg,
+            img: packageImages[pkg.id] || pkg.image_url || pkg.img,
+          })));
+        }
+
+        if (activitiesResult.error) {
+          console.error('Failed to load activities from Supabase', activitiesResult.error);
+        } else if (activitiesResult.data) {
+          setActivities(activitiesResult.data);
+        }
+      } catch (error) {
+        // Network and client failures leave the synchronous defaults/cache in place.
+        console.error('Failed to load data from Supabase', error);
+      }
+    };
+
+    loadLiveData();
+    return () => { isMounted = false; };
+  }, []);
 
   return (
     <DataContext.Provider value={{

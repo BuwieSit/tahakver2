@@ -1,4 +1,31 @@
- [
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "date": "2026-12-01",
+  "theme": "TAHAK admin palette (existing dark gray and emerald retained)",
+  "shape": "Reporting dashboard and searchable record tables",
+  "axes": "Compact table rows, ruled sections, restrained emerald, Google Sans",
+  "hero": "unchanged app shell",
+  "nav": "existing sidebar, responsive below 60rem",
+  "footer": "existing admin shell",
+  "imagery": "none; admin data and charts retained",
+  "entry": "Review admin performance or update package, activity, and booking records",
+  "fingerprint": "Compact metrics strip, two chart panels, activity rows, task links, then searchable package, activity, and booking tables",
+  "sections": [
+   "Dashboard totals and charts",
+   "Recent booking examples and admin tasks",
+   "Package table and form",
+   "Activity table and form",
+   "Booking queue and detail drawer"
+  ],
+  "signature": "The searchable package, activity, and booking records",
+  "waived": [
+   "74"
+  ],
+  "prompt": "Redesign the TAHAK admin dashboard, package manager, activity manager, and booking desk as a compact workbench."
+ },
  {
   "mode": "redesign",
   "depth": "full",

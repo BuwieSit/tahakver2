@@ -1,0 +1,22 @@
+{
+    "scanned":  "2026-12-01",
+    "findings":  {
+                     "fonts":  "Google Sans UI and Libre Baskerville display (src/styles.css:49-76)",
+                     "palette":  "Admin uses gray-950/900/800 with emerald accents (DOCS/DESIGN-SYSTEM.md:47-59)",
+                     "motion":  "Tailwind transitions and global reduced-motion fallback (src/styles.css:35-43; package.json:18)",
+                     "spacing":  "Tailwind utility scale (package.json:18)",
+                     "framework":  "React 19, Vite, Tailwind CSS v4 (package.json:8-28)"
+                 },
+    "preserve":  [
+                     "Existing dark gray and emerald admin palette",
+                     "Google Sans body font",
+                     "Admin routes, CRUD and booking update wiring",
+                     "Existing Supabase data states"
+                 ],
+    "introduce":  [
+                      "Dense dashboard composition",
+                      "Shared searchable table styling",
+                      "Responsive mobile sidebar",
+                      "Accessible icon controls and reduced-motion handling"
+                  ]
+}

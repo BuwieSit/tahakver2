@@ -20,12 +20,14 @@ import Booking from './pages/TouristPages/Booking';
 import PrivacyPolicy from './pages/TouristPages/PrivacyPolicy';
 import Profile from './pages/TouristPages/Profile';
 import OurTeam from './pages/TouristPages/OurTeam';
+import NotFound from './pages/TouristPages/NotFound';
 import LoadingScreen from './components/LoadingScreen';
 import ScrollToTop from './components/ScrollToTop';
 import AdminDashboard from './pages/AdminPages/Dashboard';
 import AdminLayout from './layouts/AdminLayout';
 import ManagePackages from './pages/AdminPages/ManagePackages';
 import ManageActivities from './pages/AdminPages/ManageActivities';
+import BookingDesk from './pages/AdminPages/BookingDesk';
 import MockGoogleAd from './components/MockGoogleAd';
 import SupportChatbot from './components/SupportChatbot';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -68,6 +70,7 @@ const router = createBrowserRouter([
       {path: "profile", element: <Profile/>},
       {path: "our-team", element: <OurTeam/>},
       {path: "access", element: <LoginRegister/>},
+      {path: "*", element: <NotFound />},
       {
         path: "admin",
         element: <ProtectedRoute requiredRole="admin"><AdminLayout /></ProtectedRoute>,
@@ -75,7 +78,7 @@ const router = createBrowserRouter([
           { index: true, element: <AdminDashboard /> },
           { path: "packages", element: <ManagePackages /> },
           { path: "activities", element: <ManageActivities /> },
-          { path: "bookings", element: <div className="text-white">Bookings Management (Coming Soon)</div> },
+          { path: "bookings", element: <BookingDesk /> },
           { path: "users", element: <div className="text-white">User Management (Coming Soon)</div> },
           { path: "settings", element: <div className="text-white">Settings (Coming Soon)</div> },
         ]

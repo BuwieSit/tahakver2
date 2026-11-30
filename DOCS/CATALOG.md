@@ -9,6 +9,14 @@ If what you need is here, use it. If it is not here, create it and then add it t
 
 ## Hooks — `src/hooks/`
 
+## Tourist Pages — `src/pages/TouristPages/`
+
+### `NotFound`
+**File:** `src/pages/TouristPages/NotFound.jsx`
+**Export:** default
+**Route:** Catch-all (`*`) under the root layout
+**What it does:** Displays a branded 404 message and links visitors to the home route (`/`).
+
 ### `useInView`
 **File:** `src/hooks/useInView.jsx`  
 **Export:** default  
@@ -75,8 +83,7 @@ If what you need is here, use it. If it is not here, create it and then add it t
 **File:** `src/components/AccessForm.jsx`  
 **Export:** default  
 **Props:** none  
-**What it does:** Login / register form mounted on the `/access` page. Toggles between sign-in and sign-up modes via local state. Validates email format and password length (min 6 chars); sign-up also checks password confirmation match. Calls `supabase.auth.signInWithPassword()` or `supabase.auth.signUp()`. Hardcoded admin bypass: `admin@tahak.com` / `admin123` navigates to `/admin` without a Supabase call. Uses `useUnsavedChanges` to guard partially filled fields.  
-**⚠️ Known issue:** Admin bypass is a dev shortcut — must be replaced with role-based auth before production.
+**What it does:** Login / register form mounted on the `/access` page. Toggles between sign-in and sign-up modes via local state. Validates email format and password length (min 6 chars); sign-up also checks password confirmation match. Calls `supabase.auth.signInWithPassword()` or `supabase.auth.signUp()`, then checks `user_roles` and user metadata for the admin role to route admins to `/admin` and other users to `/`. Auth errors are sanitized. Uses `useUnsavedChanges` to guard partially filled fields.
 
 ---
 
@@ -84,7 +91,7 @@ If what you need is here, use it. If it is not here, create it and then add it t
 **File:** `src/components/ContactForm.jsx`  
 **Export:** default  
 **Props:** none  
-**What it does:** Self-contained "Have other inquiries?" section with Name, Email, and Message fields. Submission is currently simulated with a 1500ms timeout — no backend call. Shows a success message on completion and resets the form.  
+**What it does:** Self-contained "Have other inquiries?" section with Name, Email, and Message fields. Submits messages to the Supabase `contact_messages` table, shows an inline error if submission fails, disables the submit button while sending, and shows a success message and resets the form after a successful insert.  
 **Used on:** Bottom of `Booking`, and any tourist page that needs a general inquiry form.  
 **Do not rebuild** a contact/inquiry section from scratch — place this component instead.
 
@@ -123,6 +130,14 @@ If what you need is here, use it. If it is not here, create it and then add it t
 **What it does:** Floating chat widget fixed to `bottom-6 right-6` (`z-[10000]`). Toggle button opens/closes the chat window. Keyword-based response engine matches user input against a `KNOWLEDGE_BASE` object with ~18 topic categories (greetings, about, packages, booking, payment, safety, etc.). Each topic has `keywords`, a `response` string, and a `recommendations` array shown as quick-reply chips. Simulates typing with a 1-second delay. Initial messages are pre-seeded.  
 **Excluded from:** All `/admin/*` routes — enforced in `main.jsx`'s root `Layout`.  
 **Do not:** Add an AI API call here without also updating this catalog entry and `AGENTS.md`.
+
+---
+
+### `ProtectedRoute`
+**File:** `src/components/ProtectedRoute.jsx`  
+**Export:** default  
+**Props:** `{ children, requiredRole? }`  
+**What it does:** Checks the Supabase session and, when a role is required, verifies it against `user_roles` with app/user metadata as a fallback. Watches auth changes and redirects signed-out or unauthorized users to `/access`; shows `LoadingScreen` while checking.
 
 ---
 
@@ -198,8 +213,8 @@ If what you need is here, use it. If it is not here, create it and then add it t
 }
 ```
 
-Both arrays persist to `localStorage` (`tahak_packages`, `tahak_activities`). Admin mutations via `setPackages` / `setActivities` write through to localStorage automatically via `useEffect`.  
-**⚠️ Scope:** localStorage is per-browser. Changes made in Admin do not persist to the database or other users' sessions.
+Both arrays persist to `localStorage` (`tahak_packages`, `tahak_activities`). Admin mutations via `setPackages` / `setActivities` write through to localStorage automatically via `useEffect`. On mount, the provider asynchronously refreshes active packages and activities from Supabase; package rows map IDs 1–3 to their bundled images and use `image_url` for other rows. Failed requests retain the synchronous defaults/cache.  
+**⚠️ Scope:** Admin mutations still write to localStorage only; they do not persist to the database or other users' sessions.
 
 ---
 
@@ -239,6 +254,13 @@ When adding any new user-facing string, add the key to **all five locales** in `
 import { supabase } from '../supaBaseClient';
 ```
 
+### Booking Serverless API
+**File:** `api/bookings.js`  
+**Method:** `POST`  
+**What it does:** Applies a per-IP sliding-window limit of five booking submissions per ten minutes using Upstash Redis when configured, with an in-memory fallback for local development. Validates booking fields and inserts into Supabase using the anon key and, for signed-in users, a verified bearer token. Returns `429` and `Retry-After` when limited.
+
+**Environment variables:** `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `SUPABASE_URL` / `SUPABASE_ANON_KEY` (or the existing `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`). Do not use a service-role key in this endpoint.
+
 ---
 
 ## Pages Reference
@@ -257,7 +279,7 @@ Pages are not reusable components but are listed here so agents know what alread
 | `Partners.jsx` | `/partners` | `Header`, `Footer` |
 | `OurTeam.jsx` | `/our-team` | `Header`, `Footer`, `useInView` |
 | `FAQs.jsx` | `/faqs` | `Header`, `Footer` |
-| `Booking.jsx` | `/booking` | `Header`, `Footer`, `ContactForm`, `useUnsavedChanges` |
+| `Booking.jsx` | `/booking` | `Header`, `Footer`, `ContactForm`, `useUnsavedChanges`; validates email, phone digit count, and travel date with field-level feedback; maps Supabase check constraint errors to friendly messages |
 | `PrivacyPolicy.jsx` | `/privacy-policy` | `Header`, `Footer` |
 | `Profile.jsx` | `/profile` | `Header`, `Footer` |
 
@@ -268,10 +290,11 @@ Pages are not reusable components but are listed here so agents know what alread
 | File | Route | Key dependencies |
 |---|---|---|
 | `Dashboard.jsx` | `/admin` | `AdminLayout` (via router), `recharts` — all data is mock |
-| `ManagePackages.jsx` | `/admin/packages` | `AdminLayout` (via router), `useData` |
-| `ManageActivities.jsx` | `/admin/activities` | `AdminLayout` (via router), `useData` |
+| `ManagePackages.jsx` | `/admin/packages` | `AdminLayout` (via router), `useData`, direct Supabase package CRUD |
+| `ManageActivities.jsx` | `/admin/activities` | `AdminLayout` (via router), `useData`, direct Supabase activity CRUD |
+| `BookingDesk.jsx` | `/admin/bookings` | Supabase bookings query/update, status filtering, conflict warnings, search, booking detail drawer |
 
-Stub routes (placeholder `<div>` only): `/admin/bookings`, `/admin/users`, `/admin/settings`.
+Stub routes (placeholder `<div>` only): `/admin/users`, `/admin/settings`.
 
 ---
 
@@ -335,6 +358,16 @@ Client-side routing. Uses `createBrowserRouter` and `RouterProvider`. All routes
 
 ### `@supabase/supabase-js` — `^2.100.0` · runtime
 Supabase JavaScript client. Used for authentication (`supabase.auth.*`) and will be used for database operations (`supabase.from(...)`). The singleton instance lives at `src/supaBaseClient.js` — always import from there, never instantiate a second client.
+
+---
+
+### `@upstash/ratelimit` — `^2.2.3` · runtime
+Redis-backed sliding-window rate limiter for the Vercel booking submission endpoint. The endpoint falls back to an in-memory limiter when Upstash variables are not configured.
+
+---
+
+### `@upstash/redis` — `^1.41.1` · runtime
+Upstash Redis REST client used by `@upstash/ratelimit` in `api/bookings.js`. Configure with `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
 
 ---
 

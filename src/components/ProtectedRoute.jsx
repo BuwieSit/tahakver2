@@ -15,17 +15,57 @@ export default function ProtectedRoute({ children, requiredRole }) {
     const [status, setStatus] = useState('loading'); // 'loading' | 'authorized' | 'unauthorized'
 
     useEffect(() => {
-        supabase.auth.getSession().then(({ data: { session } }) => {
-            if (!session) {
-                setStatus('unauthorized');
-                return;
+        let isMounted = true;
+
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, currentSession) => {
+            if (event === 'SIGNED_OUT' || !currentSession) {
+                if (isMounted) setStatus('unauthorized');
             }
-            if (requiredRole && session.user.user_metadata?.role !== requiredRole) {
-                setStatus('unauthorized');
-                return;
-            }
-            setStatus('authorized');
         });
+
+        const verifySessionAndRole = async () => {
+            try {
+                const { data: { session }, error } = await supabase.auth.getSession();
+
+                if (!isMounted) return;
+                if (error || !session) {
+                    setStatus('unauthorized');
+                    return;
+                }
+
+                if (requiredRole) {
+                    const { data: roleData, error: roleError } = await supabase
+                        .from('user_roles')
+                        .select('role')
+                        .eq('user_id', session.user.id)
+                        .eq('role', requiredRole)
+                        .maybeSingle();
+
+                    if (!isMounted) return;
+
+                    const metadataRoleMatches = session.user.app_metadata?.role === requiredRole
+                        || session.user.user_metadata?.role === requiredRole;
+
+                    if ((!roleError && roleData?.role === requiredRole) || metadataRoleMatches) {
+                        setStatus('authorized');
+                    } else {
+                        setStatus('unauthorized');
+                    }
+                    return;
+                }
+
+                setStatus('authorized');
+            } catch {
+                if (isMounted) setStatus('unauthorized');
+            }
+        };
+
+        verifySessionAndRole();
+
+        return () => {
+            isMounted = false;
+            subscription.unsubscribe();
+        };
     }, [requiredRole]);
 
     if (status === 'loading') return <LoadingScreen />;

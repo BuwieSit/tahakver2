@@ -6,6 +6,28 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Calendar, Users, Mail, Phone, User, CheckCircle2, ArrowLeft } from "lucide-react";
 import { useUnsavedChanges } from "../../hooks/useUnsavedChanges";
 import { useData } from "../../contexts/DataContext";
+import { supabase } from "../../supaBaseClient";
+
+const toDateInputValue = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+const getBookingDateBounds = () => {
+    const today = new Date();
+    const minimum = new Date(today);
+    minimum.setDate(minimum.getDate() + 3);
+    const maximum = new Date(today);
+    maximum.setFullYear(maximum.getFullYear() + 1);
+    return {
+        minBookingDate: toDateInputValue(minimum),
+        maxBookingDate: toDateInputValue(maximum),
+    };
+};
+
+const BOOKING_ERROR = "Unable to submit your booking. Please try again or reach out to our team.";
 
 export default function Booking() {
     const navigate = useNavigate();
@@ -25,31 +47,106 @@ export default function Booking() {
     const [loading, setLoading] = useState(false);
     const [submitted, setSubmitted] = useState(false);
     const [error, setError] = useState("");
+    const [rateLimitMinutes, setRateLimitMinutes] = useState(null);
+    const [fieldErrors, setFieldErrors] = useState({});
+    const [{ minBookingDate, maxBookingDate }] = useState(getBookingDateBounds);
 
     // Block navigation only if not submitted and form is dirty
     const isDirty = !submitted && (formData.fullName !== "" || formData.email !== "" || formData.phone !== "" || formData.requests !== "");
     useUnsavedChanges(isDirty);
 
-    const validate = () => {
-        if (!formData.fullName || formData.fullName.length < 3) return "Please enter a valid full name.";
-        if (!formData.email.includes("@")) return "Please enter a valid email address.";
-        if (!formData.phone || formData.phone.length < 7) return "Please enter a valid phone number.";
-        if (!formData.date) return "Please select a travel date.";
-        return "";
+    const handleFieldChange = (fieldName) => (e) => {
+        const value = e.target.value;
+        setFormData(prev => ({ ...prev, [fieldName]: value }));
+        setFieldErrors(prev => ({ ...prev, [fieldName]: '' }));
+        setError("");
+        setRateLimitMinutes(null);
     };
 
-    const handleSubmit = (e) => {
+    const validate = () => {
+        const errors = {};
+        const name = formData.fullName.trim();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+        const phoneCharactersValid = /^\+?[0-9\s()-]+$/.test(formData.phone.trim());
+        const phoneDigitCount = formData.phone.replace(/\D/g, '').length;
+
+        if (name.length < 3) errors.fullName = "Please enter a valid full name.";
+        if (!emailRegex.test(formData.email.trim())) errors.email = "Please enter a valid email address.";
+        if (!phoneCharactersValid || phoneDigitCount < 10 || phoneDigitCount > 15) {
+            errors.phone = "Please enter a valid 10–15 digit phone number.";
+        }
+        if (!formData.date) {
+            errors.date = "Please select a travel date.";
+        } else if (formData.date < minBookingDate) {
+            errors.date = "The selected travel date must be at least 3 days in advance.";
+        }
+
+        return errors;
+    };
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        const validationError = validate();
-        if (validationError) { setError(validationError); return; }
+        const validationErrors = validate();
+        setFieldErrors(validationErrors);
+        const firstValidationError = Object.values(validationErrors).find(Boolean);
+        if (firstValidationError) {
+            setError(firstValidationError);
+            return;
+        }
 
         setLoading(true);
         setError("");
-        
-        setTimeout(() => {
-            setLoading(false);
+        setRateLimitMinutes(null);
+
+        try {
+            const { data: { session } = {} } = await supabase.auth.getSession();
+            const response = await fetch('/api/bookings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+                },
+                body: JSON.stringify({
+                    ...formData,
+                    packageId: selectedPackage?.id || null,
+                    customActivities: location.state?.customActivities || null,
+                }),
+            });
+            const responseBody = await response.json().catch(() => ({}));
+
+            if (response.status === 429) {
+                const retryAfter = Number(responseBody.retryAfter || response.headers.get('Retry-After') || 60);
+                setRateLimitMinutes(Math.max(1, Math.ceil(retryAfter / 60)));
+                return;
+            }
+
+            if (!response.ok) {
+                const databaseError = [responseBody.constraint, responseBody.error]
+                    .filter(Boolean)
+                    .join(' ');
+                const constraintErrors = [
+                    ['bookings_booking_date_check', 'date', "The selected travel date must be at least 3 days in advance."],
+                    ['bookings_phone_check', 'phone', "Please enter a valid 10–15 digit phone number."],
+                    ['bookings_email_check', 'email', "Please enter a valid email address."],
+                ];
+                const matchedConstraint = constraintErrors.find(([constraint]) => databaseError.includes(constraint));
+
+                if (matchedConstraint) {
+                    const [, fieldName, message] = matchedConstraint;
+                    setFieldErrors(prev => ({ ...prev, [fieldName]: message }));
+                    setError(message);
+                } else {
+                    setError(responseBody.error || BOOKING_ERROR);
+                }
+                return;
+            }
+
             setSubmitted(true);
-        }, 1500);
+        } catch {
+            setError(BOOKING_ERROR);
+        } finally {
+            setLoading(false);
+        }
     };
 
     if (submitted) {
@@ -80,7 +177,18 @@ export default function Booking() {
         <div className="min-h-screen bg-background font-primary-text">
             <Header />
             <main className="pt-28 md:pt-36 pb-16 md:pb-20 px-6 md:px-10 max-w-6xl mx-auto">
-                {error && <p className="text-red-500 text-center mb-6 bg-red-100 p-3 rounded-xl text-sm font-medium">{error}</p>}
+                {(error || rateLimitMinutes) && (
+                    <div role="alert" className="text-red-700 text-center mb-6 bg-red-50 border border-red-200 p-4 rounded-xl text-sm font-medium">
+                        {rateLimitMinutes ? (
+                            <>
+                                You've submitted several booking requests recently. Please wait {rateLimitMinutes} {rateLimitMinutes === 1 ? 'minute' : 'minutes'}, or message our team directly via{' '}
+                                <a href="https://wa.me/?text=Hello%20TAHAK%2C%20I%20need%20help%20with%20a%20booking%20request." target="_blank" rel="noopener noreferrer" className="underline font-bold">WhatsApp</a>
+                                {' '}or{' '}
+                                <a href="https://www.facebook.com/profile.php?id=61578753895819" target="_blank" rel="noopener noreferrer" className="underline font-bold">Facebook</a>.
+                            </>
+                        ) : error}
+                    </div>
+                )}
                 
                 <div className="grid lg:grid-cols-2 gap-8 md:gap-16 items-start">
                     {/* Summary Side */}
@@ -148,19 +256,20 @@ export default function Booking() {
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                            <InputField label="Full Name" icon={<User size={18} />} onChange={(e) => setFormData({...formData, fullName: e.target.value})} />
-                            <InputField label="Email Address" type="email" icon={<Mail size={18} />} onChange={(e) => setFormData({...formData, email: e.target.value})} />
-                            <InputField label="Phone Number" type="tel" icon={<Phone size={18} />} onChange={(e) => setFormData({...formData, phone: e.target.value})} />
+                            <InputField label="Full Name" value={formData.fullName} error={fieldErrors.fullName} icon={<User size={18} />} onChange={handleFieldChange('fullName')} />
+                            <InputField label="Email Address" type="email" value={formData.email} error={fieldErrors.email} icon={<Mail size={18} />} onChange={handleFieldChange('email')} />
+                            <InputField label="Phone Number" type="tel" value={formData.phone} error={fieldErrors.phone} icon={<Phone size={18} />} onChange={handleFieldChange('phone')} />
                             <div>
                                 <label className="block text-xs md:text-sm font-bold text-accent mb-2">Number of Guests</label>
-                                <select className="w-full p-4 border border-border rounded-xl bg-background text-sm md:text-base cursor-pointer" onChange={(e) => setFormData({...formData, guests: e.target.value})}>
+                                <select className="w-full p-4 border border-border rounded-xl bg-background text-sm md:text-base cursor-pointer" onChange={handleFieldChange('guests')}>
                                     {[1,2,3,4,5,6,7,8,9,10].map(n => <option key={n} value={n}>{n} {n === 1 ? 'Guest' : 'Guests'}</option>)}
                                 </select>
                             </div>
                         </div>
                         <div>
                             <label className="block text-xs md:text-sm font-bold text-accent mb-2">Travel Date</label>
-                            <input type="date" className="w-full p-4 border border-border rounded-xl text-sm md:text-base cursor-pointer" onChange={(e) => setFormData({...formData, date: e.target.value})} />
+                            <input type="date" min={minBookingDate} max={maxBookingDate} value={formData.date} aria-invalid={Boolean(fieldErrors.date)} aria-describedby={fieldErrors.date ? 'booking-date-error' : undefined} className={`w-full p-4 border rounded-xl text-sm md:text-base cursor-pointer ${fieldErrors.date ? 'border-red-400 focus:border-red-500' : 'border-border'}`} onChange={handleFieldChange('date')} />
+                            {fieldErrors.date && <p id="booking-date-error" role="alert" className="text-xs text-red-500 mt-1 font-medium">{fieldErrors.date}</p>}
                         </div>
                         <div>
                             <label className="block text-xs md:text-sm font-bold text-accent mb-2">Special Requests & Preferences</label>
@@ -168,7 +277,7 @@ export default function Booking() {
                                 rows="4" 
                                 className="w-full p-4 border border-border rounded-xl text-sm md:text-base" 
                                 placeholder={selectedPackage ? `Dietary restrictions, preferred arrival time for ${selectedPackage.title}, etc.` : "Dietary restrictions, special occasions, activity preferences, etc."} 
-                                onChange={(e) => setFormData({...formData, requests: e.target.value})} 
+                                onChange={handleFieldChange('requests')}
                             />
                         </div>
                         <button type="submit" disabled={loading} className="w-full p-4 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition text-sm md:text-base shadow-md cursor-pointer disabled:opacity-50">
@@ -183,14 +292,15 @@ export default function Booking() {
     );
 }
 
-function InputField({ label, type = "text", icon, onChange }) {
+function InputField({ label, type = "text", icon, onChange, value, error }) {
     return (
         <div>
             <label className="block text-sm font-bold text-accent mb-2">{label}</label>
             <div className="relative">
-                <input type={type} className="w-full p-4 pl-12 border border-border rounded-xl text-sm md:text-base" placeholder={label} onChange={onChange} />
+                <input type={type} value={value} aria-invalid={Boolean(error)} className={`w-full p-4 pl-12 border rounded-xl text-sm md:text-base ${error ? 'border-red-400 focus:border-red-500' : 'border-border'}`} placeholder={label} onChange={onChange} />
                 <div className="absolute left-4 top-4.5 text-gray-400">{icon}</div>
             </div>
+            {error && <p role="alert" className="text-xs text-red-500 mt-1 font-medium">{error}</p>}
         </div>
     );
 }

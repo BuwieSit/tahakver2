@@ -123,6 +123,15 @@ Administrators use a centralized management portal at `/admin/bookings`:
 - **Email Notifications (Resend):** Transactional emails are triggered from serverless functions using verified domain identities and escaped HTML templates.
 - **No Third-Party Ad Trackers:** Google AdSense is explicitly excluded to preserve visitor privacy, brand trust, and maintain tight Content Security Policies.
 
+### Q3.5: How do we prevent quota exhaustion on the Supabase Free Tier? (Rate Limiting & Abuse Protection)
+**A:**  
+- **Vulnerability Context:** When public visitors submit booking inquiries directly from the browser using the public `VITE_SUPABASE_ANON_KEY`, rapid scripted requests or malicious bot spam could exhaust Supabase free-tier quotas (500 MB database disk storage, monthly API requests, or active connections).
+- **Implementation (Reference: [Supabase Free-Tier Usage Limits](t3-thread://v2/661d46da-72dd-4623-b6b5-f2ba0ef208f0/70bbb7d6-d774-409f-8464-a7a77a48166b)):**
+  1. **Vercel Serverless Endpoint (`/api/bookings`):** Booking submissions go through a serverless API before writing to Supabase. Authenticated requests forward the Supabase access token; the endpoint verifies it and assigns the verified user ID. Guest submissions use the anon key and remain subject to RLS.
+  2. **Upstash Sliding Window:** When configured with `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, Upstash limits each IP to **5 requests per 10 minutes**. Limited requests receive HTTP `429` and a `Retry-After` header.
+  3. **Client Cooldown Notice:** `Booking.jsx` displays the retry time and direct WhatsApp and Facebook links when the endpoint returns `429`.
+  4. **Local Development Fallback:** Without Upstash variables, the endpoint uses an in-memory sliding window. This fallback is per function instance; configure Upstash for shared rate limiting across deployed instances.
+
 ---
 
 ## 5. Category 4: Accessibility (a11y) & Inclusive Design

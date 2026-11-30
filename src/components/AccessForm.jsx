@@ -34,19 +34,61 @@ export default function AccessForm() {
         setLoading(true);
         setError("");
 
-        const { error: authError } = isSignUp 
-            ? await supabase.auth.signUp({ email: formData.email, password: formData.password, options: { data: { full_name: formData.fullName } } })
-            : await supabase.auth.signInWithPassword({ email: formData.email, password: formData.password });
+        let destination = null;
 
-        if (authError) {
+        try {
+            const { data, error: authError } = isSignUp
+                ? await supabase.auth.signUp({
+                    email: formData.email,
+                    password: formData.password,
+                    options: { data: { full_name: formData.fullName } },
+                })
+                : await supabase.auth.signInWithPassword({
+                    email: formData.email,
+                    password: formData.password,
+                });
+
+            if (authError) {
+                setError(isSignUp
+                    ? "Sign-up failed. Please try again or use a different email."
+                    : "Login failed. Please check your credentials and try again."
+                );
+                return;
+            }
+
+            const user = data?.user;
+            let isAdmin = false;
+
+            if (user) {
+                let roleRow = null;
+                try {
+                    const { data } = await supabase
+                        .from('user_roles')
+                        .select('role')
+                        .eq('user_id', user.id)
+                        .eq('role', 'admin')
+                        .maybeSingle();
+                    roleRow = data;
+                } catch {
+                    // Continue with the auth metadata fallback if the role lookup is unavailable.
+                }
+
+                isAdmin = roleRow?.role === 'admin'
+                    || user.app_metadata?.role === 'admin'
+                    || user.user_metadata?.role === 'admin';
+            }
+
+            destination = isAdmin ? '/admin' : '/';
+        } catch {
             setError(isSignUp
                 ? "Sign-up failed. Please try again or use a different email."
                 : "Login failed. Please check your credentials and try again."
             );
-        } else {
-            navigate('/');
+        } finally {
+            setLoading(false);
         }
-        setLoading(false);
+
+        if (destination) navigate(destination);
     };
 
     return (
