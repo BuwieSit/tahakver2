@@ -282,8 +282,9 @@ npm run test:ui       # opens browser UI at localhost
 | `useScrollPosition.test.jsx` | Initial state, scroll event updates `scrollX`/`scrollY`, listener add/remove on mount/unmount | 7 |
 | `useInView.test.jsx` | Initial state, `isIntersecting` true/false, one-shot latch, options forwarding, no observe before ref attaches | 8 |
 | `useUnsavedChanges.test.jsx` | `beforeunload` add/remove, `preventDefault` when dirty, suppressed when `isSubmitting`, `returnValue` set | 7 |
+| `Footer.test.jsx` | Initial render, Quick Links/Support sections, email, Facebook, and Instagram social links | 5 |
 
-**Total: 180 tests across 14 files. All passing.**
+**Total: 185 tests across 15 files. All passing.**
 
 ### Conventions for new tests
 
@@ -395,6 +396,7 @@ Contains the full team composition, academic disciplines, individual role descri
 - Jovit C. Camata — Tourism Management
 - Jiezel P. Costuna — Tourism Management
 - Mark Alfred M. Ella — Tourism Management
+- Jeanwie Mae Buhalog — Tourism Management
 - Buhawie F. Santos — Information Technology
 - Eliza Rose R. Margallo — Biology
 - **Mentor:** Professor David John D. Apigo

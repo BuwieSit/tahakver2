@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Header story menu states</title>
+  <meta name="description" content="Reference states for TahaK's Our Story navigation dropdown.">
+  <style>
+    /* Hallmark · component preview: story navigation dropdown · genre: editorial · theme: Garden · v2.0.0 */
+    :root {
+      --color-primary: #15803d;
+      --color-background: #f0fdf4;
+      --color-accent: #064e3b;
+      --color-border: #dcfce7;
+      --color-primary-text-color: #022c22;
+      --color-surface: #fbfefb;
+      --font-primary-title: Georgia, serif;
+      --font-primary-text: Arial, sans-serif;
+      --color-focus: var(--color-primary);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 2rem; background: var(--color-background); color: var(--color-primary-text-color); font: 1rem/1.5 var(--font-primary-text); }
+    main { max-width: 54rem; margin: 0 auto; }
+    h1 { color: var(--color-accent); font: 700 1.8rem var(--font-primary-title); text-wrap: balance; }
+    .state { margin: 1rem 0; padding: 1rem; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); }
+    .state h2 { margin: 0 0 .75rem; color: var(--color-accent); font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .nav-item { position: relative; display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: .5rem 1rem; border-radius: 999px; color: var(--color-accent); font-weight: 700; text-decoration: none; }
+    .menu { display: none; position: absolute; z-index: 1; top: 100%; left: 0; min-width: 12rem; margin: 0; padding: .5rem; list-style: none; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); }
+    .menu a { display: block; min-height: 44px; padding: .65rem .8rem; border-radius: .75rem; color: var(--color-accent); text-decoration: none; }
+    .hover .nav-item, .active .nav-item { background: var(--color-primary); color: var(--color-surface); }
+    .hover .menu, .focus .menu, .active .menu { display: block; }
+    .hover .menu a:hover { background: var(--color-background); }
+    .focus .nav-item { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+    .active .nav-item { transform: translateY(1px); }
+    .route-active .nav-item, .route-active .menu a:first-child { background: var(--color-background); color: var(--color-primary); }
+    .na { color: var(--color-primary-text-color); }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Our Story navigation</h1>
+    <p>Eight states for the header dropdown. Non-applicable states are identified instead of adding fake navigation behavior.</p>
+    <section class="state"><h2>Default</h2><a class="nav-item" href="#story">Our Story</a></section>
+    <section class="state hover"><h2>Hover</h2><a class="nav-item" href="#story">Our Story</a><ul class="menu"><li><a href="#story">Our Story</a></li><li><a href="#team">Our Team</a></li><li><a href="#partners">Partners</a></li></ul></section>
+    <section class="state focus"><h2>Keyboard focus</h2><a class="nav-item" href="#story">Our Story</a><ul class="menu"><li><a href="#story">Our Story</a></li><li><a href="#team">Our Team</a></li><li><a href="#partners">Partners</a></li></ul></section>
+    <section class="state active"><h2>Active press</h2><a class="nav-item" href="#story">Our Story</a><ul class="menu"><li><a href="#story">Our Story</a></li><li><a href="#team">Our Team</a></li><li><a href="#partners">Partners</a></li></ul></section>
+    <section class="state"><h2>Disabled</h2><p class="na">Not applicable: these internal route links remain available.</p></section>
+    <section class="state"><h2>Loading</h2><p class="na">Not applicable: route navigation has no loading action in this component.</p></section>
+    <section class="state"><h2>Error</h2><p class="na">Not applicable: this menu does not submit or fetch data.</p></section>
+    <section class="state route-active"><h2>Current route</h2><a class="nav-item" href="#story">Our Story</a><ul class="menu"><li><a href="#story">Our Story</a></li><li><a href="#team">Our Team</a></li><li><a href="#partners">Partners</a></li></ul></section>
+  </main>
+</body>
+</html>

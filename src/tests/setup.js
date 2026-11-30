@@ -26,6 +26,20 @@ vi.mock('../assets/SDG/sdg11.webp', () => ({ default: 'sdg11.webp' }));
 vi.mock('../assets/LABB.jpg', () => ({ default: 'LABB.jpg' }));
 vi.mock('../assets/KALIPI.jpg', () => ({ default: 'KALIPI.jpg' }));
 
+// Global mock for IntersectionObserver (constructor class)
+class MockIntersectionObserver {
+  constructor(callback, options) {
+    this.callback = callback;
+    this.options = options;
+  }
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+}
+if (!globalThis.IntersectionObserver) {
+  globalThis.IntersectionObserver = MockIntersectionObserver;
+}
+
 // Silence expected console.error calls from DataContext localStorage fallback
 beforeEach(() => {
   localStorage.clear();

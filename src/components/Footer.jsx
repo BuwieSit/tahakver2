@@ -51,6 +51,12 @@ export default function Footer() {
                                     <span>TahaK</span>
                                 </a>
                             </li>
+                            <li>
+                                <a href="https://www.instagram.com/tahak.kalikasan" target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-2">
+                                    <img src={igIcon} alt="Instagram" className="w-4 h-4" />
+                                    <span>TahaK</span>
+                                </a>
+                            </li>
                         </ul>
                     </div>
                 </div>

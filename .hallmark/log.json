@@ -1,31 +1,143 @@
-[
-  {
-    "mode": "redesign",
-    "depth": "full",
-    "scope": "page",
-    "date": "2026-11-30",
-    "theme": "Garden (deal 2/3; material only, existing palette kept)",
-    "shape": "Package Index with Place Notes",
-    "axes": "light/roman-serif/chromatic-green; existing green palette; Libre Baskerville and Google Sans",
-    "hero": "Poster",
-    "nav": "existing fixed Header",
-    "footer": "ContactForm followed by Footer",
-    "imagery": "all existing local images retained; no new photography",
-    "entry": "A booking homepage for wellness tourists exploring Mount Banahaw",
-    "fingerprint": "poster hero; trust facts; package rows; story split; impact grid; allies grid",
-    "sections": [
-      "Mountain hero",
-      "Existing trust facts",
-      "Package index",
-      "TahaK story",
-      "Impact pillars",
-      "Community allies",
-      "Booking close",
-      "Contact form",
-      "Footer"
-    ],
-    "signature": "Existing Mount Banahaw mountain photograph with TahaK wordmark",
-    "waived": ["7b"],
-    "prompt": "Redesign the TahaK LandingPage for wellness tourists; retain the existing green palette and images."
-  }
+ [
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "date": "2026-11-30",
+  "theme": "Garden (existing palette and type retained)",
+  "shape": "Name glossary followed by video-led founding vision",
+  "axes": "Left-aligned editorial type, open rows, fine rules, existing tokens",
+  "hero": "unchanged",
+  "nav": "existing Header",
+  "footer": "existing sections and shared components",
+  "imagery": "Founding video, frame, and pioneer highlight retained",
+  "entry": "Understand the TahaK name and founding purpose",
+  "fingerprint": "Three open name definitions followed by a preserved video and concise narrative",
+  "sections": [
+   "What is TahaK heading and introduction",
+   "Tahanan, Kalikasan, Tahak glossary rows",
+   "Founding vision with existing video column retained"
+  ],
+  "signature": "The existing founding video column beside the vision",
+  "waived": [],
+  "prompt": "Redesign the Our Story name and founding vision sections; preserve the video column exactly."
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "date": "2026-11-30",
+  "theme": "Garden (existing brand palette retained)",
+  "shape": "Allies to experience offer, with a quiet team link before contact",
+  "axes": "Left-aligned editorial type, green field, hairline separators, existing tokens",
+  "hero": "unchanged",
+  "nav": "existing Header",
+  "footer": "existing ContactForm followed by Footer",
+  "imagery": "No new images; existing section content retained",
+  "entry": "Explore curated packages or build a custom itinerary",
+  "fingerprint": "Partner index row; full-width experience offer; compact team link",
+  "sections": [
+   "Operations sites and community allies",
+   "TahaK experience close with package and custom itinerary actions",
+   "Team link",
+   "ContactForm",
+   "Footer"
+  ],
+  "signature": "Package and custom itinerary actions set as two clear choices",
+  "waived": [],
+  "prompt": "Redesign the Our Story sections below Roots of TahaK, preserving the partner details and destinations for the existing actions."
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "date": "2026-11-30",
+  "theme": "Garden (existing brand palette retained)",
+  "shape": "Roots of TahaK with three native disclosure columns",
+  "axes": "Quiet editorial typography, fine rules, and existing green tokens",
+  "hero": "unchanged",
+  "nav": "unchanged",
+  "footer": "unchanged",
+  "imagery": "Existing TahaK logo and root diagram unchanged",
+  "entry": "Read a core value summary and open its commitments",
+  "fingerprint": "Three value summaries with their commitment lists disclosed on activation",
+  "sections": [
+   "Existing Roots of TahaK graphic",
+   "Sacred Stewardship disclosure",
+   "Cultural Wisdom disclosure",
+   "Shared Prosperity disclosure"
+  ],
+  "signature": "The existing TahaK root diagram above the three disclosures",
+  "waived": [],
+  "prompt": "Redesign the three core values as subtle summaries that reveal their existing bullet points when opened, keeping the Roots of TahaK graphic unchanged."
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "date": "2026-11-30",
+  "theme": "Garden (brand palette retained)",
+  "shape": "Package Lineup with FAQ then Custom Builder",
+  "axes": "Libre Baskerville and Google Sans; existing green palette and tokens; quiet motion",
+  "hero": "Index",
+  "nav": "existing Header",
+  "footer": "ContactForm followed by Footer",
+  "imagery": "existing package photographs; no new images",
+  "photos": [
+   "kapwa1.png",
+   "kapwa2.png",
+   "ugnayan1.png",
+   "ugnayan2.png",
+   "samasama1.png",
+   "samasama2.png"
+  ],
+  "entry": "Book one of three Mount Banahaw wellness packages",
+  "fingerprint": "Index lineup; search/filter/sort; package cards; itinerary rows; FAQs; custom builder as final banner",
+  "sections": [
+   "Package index with filters",
+   "Three package cards",
+   "Detailed itinerary rows",
+   "FAQs",
+   "Build your own experience",
+   "ContactForm",
+   "Footer"
+  ],
+  "signature": "The three official package photographs in the lineup",
+  "waived": [
+   "7b",
+   "26b"
+  ],
+  "prompt": "Redesign the official TAHAK wellness package page for visitors choosing a Mount Banahaw retreat; place FAQs before the custom builder close."
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "date": "2026-11-30",
+  "theme": "Garden (deal 2/3; material only, existing palette kept)",
+  "shape": "Package Index with Place Notes",
+  "axes": "light/roman-serif/chromatic-green; existing green palette; Libre Baskerville and Google Sans",
+  "hero": "Poster",
+  "nav": "existing fixed Header",
+  "footer": "ContactForm followed by Footer",
+  "imagery": "all existing local images retained; no new photography",
+  "entry": "A booking homepage for wellness tourists exploring Mount Banahaw",
+  "fingerprint": "poster hero; trust facts; package rows; story split; impact grid; allies grid",
+  "sections": [
+   "Mountain hero",
+   "Existing trust facts",
+   "Package index",
+   "TahaK story",
+   "Impact pillars",
+   "Community allies",
+   "Booking close",
+   "Contact form",
+   "Footer"
+  ],
+  "signature": "Existing Mount Banahaw mountain photograph with TahaK wordmark",
+  "waived": [
+   "7b"
+  ],
+  "prompt": "Redesign the TahaK LandingPage for wellness tourists; retain the existing green palette and images."
+ }
 ]

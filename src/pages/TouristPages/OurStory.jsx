@@ -11,6 +11,7 @@ import sta_lucia from "../../assets/sta_lucia.jpg";
 import tahak_team from "../../assets/tahak_team.png";
 import mt_cristobal from "../../assets/mt_cristobal.webp";
 import rocks_shore from "../../assets/rocks.webp";
+import tahakLogo from "../../assets/tahak_logo.png";
 
 
 // Icons
@@ -26,7 +27,7 @@ import {
     Users,
     Leaf,
     CheckCircle2,
-    Quote,
+    ChevronDown,
     MapPin
 } from "lucide-react";
 
@@ -36,15 +37,6 @@ export default function OurStory() {
     // Section Animation Observers
     const storyOptions = useMemo(() => ({ threshold: 0.15 }), []);
     const [essenceRef, isEssenceInView] = useInView(storyOptions);
-
-    const valuesOptions = useMemo(() => ({ threshold: 0.15 }), []);
-    const [valuesRef, isValuesInView] = useInView(valuesOptions);
-
-    const geoOptions = useMemo(() => ({ threshold: 0.15 }), []);
-    const [geoRef, isGeoInView] = useInView(geoOptions);
-
-    const ctaOptions = useMemo(() => ({ threshold: 0.2 }), []);
-    const [ctaRef, isCtaInView] = useInView(ctaOptions);
 
     // The 3 Etymological Pillars
     const namePillars = [
@@ -119,32 +111,30 @@ export default function OurStory() {
             <Header />
 
             {/* 1. HERO SECTION */}
-            <section className="relative min-h-[85vh] md:min-h-[90vh] flex items-center justify-center overflow-hidden">
+            {/* Hallmark · reworded the headline and ethos quote for the seven-word headline and one-line hero; the Quote ornament leaves with the quote treatment. */}
+            <section className="relative min-h-svh flex items-end overflow-x-clip bg-accent">
                 <img
                     src={rocks}
                     alt="Mount Banahaw sacred rock landscape"
-                    className="absolute inset-0 w-full h-full object-cover z-0 scale-105 transition-transform duration-1000 ease-out"
+                    width="2560"
+                    height="1707"
+                    fetchPriority="high"
+                    className="absolute inset-0 z-0 h-full w-full object-cover object-[62%_50%]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-accent/60 to-accent/90 z-10" />
+                <div className="absolute inset-0 z-10 bg-gradient-to-r from-accent/95 via-accent/75 to-accent/15" />
+                <div className="absolute inset-0 z-10 bg-gradient-to-t from-accent/55 via-transparent to-accent/20" />
 
-                <div className="relative z-20 text-center text-white px-6 md:px-12 max-w-5xl mx-auto pt-24 pb-16 flex flex-col items-center">
-
-
-                    {/* Headline */}
-                    <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-primary-title font-normal leading-tight mb-8 drop-shadow-2xl animate__animated animate__fadeIn">
-                        Returning Home to Nature, <br />
-                        <span className="italic font-light text-emerald-200">Reviving the Spirit of Quezon</span>
-                    </h1>
-
-                    {/* Evocative Ethos Quote */}
-                    <div className="relative max-w-3xl mx-auto my-4 p-6 sm:p-8 rounded-3xl  backdrop-blur-md shadow-xl animate__animated animate__fadeInUp">
-                        <Quote className="w-8 h-8 text-emerald-300/40 absolute top-4 left-4 -scale-x-100" />
-                        <p className="text-base sm:text-sm md:text-xl font-primary-title italic text-white/95 leading-relaxed z-10 relative">
-                            "TahaK was born to help you slow down, breathe deep, and reconnect with what truly matters—yourself, your culture, your community."
+                <div className="relative z-20 mx-auto flex w-full max-w-[1440px] items-end px-6 pb-20 pt-32 text-accent-ink sm:px-10 md:px-14 md:pb-28 md:pt-40">
+                    <div className="min-w-0 md:w-8/12 lg:w-7/12">
+                        <div aria-hidden="true" className="mb-7 h-px w-16 bg-accent-ink/70" />
+                        <h1 className="mb-6 min-w-0 max-w-[12ch] break-words font-primary-title text-5xl font-normal leading-[1.08] sm:text-6xl md:text-7xl lg:text-8xl">
+                            Home in Nature
+                        </h1>
+                        <p className="max-w-2xl text-lg leading-relaxed text-accent-ink/90 md:text-xl">
+                            Slow down, breathe, reconnect with yourself, culture, and community in Quezon.
                         </p>
                     </div>
                 </div>
-                
             </section>
 
             {/* Trust Signals */}
@@ -172,52 +162,32 @@ export default function OurStory() {
                 ref={essenceRef}
                 className="py-20 md:py-32 px-6 md:px-12 max-w-7xl mx-auto"
             >
-                {/* Top Section Intro */}
-                <div
-                    className={`text-center max-w-3xl mx-auto mb-16 md:mb-20 transition-all duration-700 ${
-                        isEssenceInView ? "animate__animated animate__fadeInUp" : "opacity-0"
-                    }`}
-                >
-                    <span className="text-primary font-bold uppercase tracking-widest text-xs md:text-sm mb-3 inline-block">
-                        The Meaning Behind Our Name
-                    </span>
-                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-primary-title text-accent leading-tight mb-4">
+                {/* Hallmark · reworked the name meanings as an open glossary; the founding vision copy is condensed around its existing claims, while the video column stays intact. */}
+                <div className="grid grid-cols-1 items-end gap-6 border-b border-border pb-10 md:grid-cols-12 md:gap-10 md:pb-12">
+                    <h2 className="min-w-0 font-primary-title text-4xl leading-tight text-accent md:col-span-5 md:text-5xl break-words">
                         What is TahaK?
                     </h2>
-                    <p className="text-sm md:text-base text-primary-text-color/75 leading-relaxed">
+                    <p className="min-w-0 text-base leading-relaxed text-primary-text-color/75 md:col-span-6 md:col-start-7 md:text-lg">
                         A mindful fusion of three profound Filipino concepts that define our purpose and promise to every traveler.
                     </p>
                 </div>
 
-                {/* 3 Etymological Pillar Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10 mb-20">
-                    {namePillars.map((pillar, idx) => (
-                        <div
-                            key={idx}
-                            className={`bg-white rounded-3xl p-8 border border-border shadow-sm hover:shadow-xl transition-all duration-500 hover:-translate-y-2 flex flex-col justify-between  ${
-                                isEssenceInView ? "animate__animated animate__fadeInUp" : "opacity-0"
-                            }`}
-                            style={{ animationDelay: `${idx * 150}ms` }}
-                        >
-                            <div>
-                                <div className="flex items-center justify-between mb-6">
-                                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center">
-                                        {pillar.icon}
-                                    </div>
-                                    <span className="text-xs font-bold uppercase tracking-wider px-3.5 py-1 rounded-full">
-                                        {pillar.badge}
-                                    </span>
+                <div className="mb-20 border-b border-border">
+                    {namePillars.map((pillar) => (
+                        <div key={pillar.word} className="grid grid-cols-1 gap-4 border-t border-border py-7 md:grid-cols-12 md:items-center md:gap-8 md:py-9">
+                            <div className="flex min-w-0 items-start gap-4 md:col-span-4">
+                                <span className="mt-1 shrink-0 text-primary/80">{pillar.icon}</span>
+                                <div className="min-w-0">
+                                    <h3 className="break-words font-primary-title text-3xl leading-tight text-accent md:text-4xl">{pillar.word}</h3>
+                                    <p className="mt-2 text-base text-primary/80">{pillar.meaning}</p>
                                 </div>
-                                <h3 className="text-2xl font-bold text-accent font-primary-title mb-1">
-                                    {pillar.word}
-                                </h3>
-                                <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-4">
-                                    {pillar.meaning}
-                                </p>
-                                <p className="text-sm text-primary-text-color/80 leading-relaxed">
-                                    {pillar.desc}
-                                </p>
                             </div>
+                            <p className="min-w-0 text-base leading-relaxed text-primary-text-color/80 md:col-span-6">
+                                {pillar.desc}
+                            </p>
+                            <p className="min-w-0 text-sm font-medium text-primary-text-color/65 md:col-span-2 md:text-right">
+                                {pillar.badge}
+                            </p>
                         </div>
                     ))}
                 </div>
@@ -257,95 +227,68 @@ export default function OurStory() {
                         </div>
                     </div>
 
-                    {/* Right: Narrative */}
-                    <div
-                        className={`lg:col-span-6 flex flex-col justify-center transition-all duration-700 ${
-                            isEssenceInView ? "animate__animated animate__fadeInRight" : "opacity-0"
-                        }`}
-                    >
-                        <span className="text-primary font-bold uppercase tracking-widest text-xs md:text-sm mb-3 inline-flex items-center gap-2">
-                            <Sparkles className="w-4 h-4" />
+                    {/* Right: Founding vision narrative */}
+                    <div className="flex min-w-0 flex-col justify-center lg:col-span-6">
+                        <h2 className="mb-6 font-primary-title text-3xl leading-tight text-accent sm:text-4xl md:text-5xl">
                             Our Founding Vision
-                        </span>
-
-                        <h2 className="text-3xl sm:text-4xl md:text-5xl font-primary-title text-accent leading-tight mb-6">
-                            Born from the Need <br />
-                            <span className="italic font-normal">To Breathe and Reconnect</span>
                         </h2>
 
-                        <div className="space-y-4 text-sm md:text-base text-primary-text-color/85 leading-relaxed font-primary-text">
-                            <p>
-                                <strong className="text-primary">TahaK (Tahanan sa Kalikasan)</strong> was founded on a simple yet revolutionary truth: modern living forces our nervous systems into a constant state of hyper-alertness, stripping away our natural rhythm.
+                        <div className="space-y-5 font-primary-text text-base leading-relaxed text-primary-text-color/80">
+                            <p className="border-l-2 border-primary/50 pl-5 text-lg leading-relaxed text-primary-text-color/90">
+                                <strong className="font-semibold text-accent">Born from the need to breathe and reconnect, TahaK (Tahanan sa Kalikasan)</strong> responds to how modern living keeps our nervous systems on alert and pulls us from our natural rhythm.
                             </p>
                             <p>
-                                Rather than offering fleeting superficial sightseeing, we envisioned a sanctuary where nature is experienced as a healing home. By uniting ancient Filipino touch therapies with immersive forest bathing and sacred mountain pilgrimages, we provide a structured pathway back to balance.
+                                We imagined a sanctuary where nature feels like a healing home. Ancestral Filipino touch therapies, forest bathing, and sacred mountain walks offer a path back to balance.
                             </p>
                             <p>
-                                As the <strong>first wellness-focused tour operator in Quezon Province</strong>, we hold a sacred responsibility to our guests, our partners, and the delicate mountain ecology that shelters us all.
+                                As Quezon Province’s first wellness-focused tour operator, we carry responsibility to our guests, partners, and the delicate mountain ecology that shelters us.
                             </p>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* 3. THE SACRED GEOGRAPHY: SANCTUARY IN QUEZON */}
+            {/* 3. THE FOOTHILLS OF BANAHAW: PLACE AND PROOF */}
             <section
-                ref={geoRef}
                 className="bg-white py-20 md:py-32 px-6 md:px-12 border-y border-border"
             >
                 <div className="max-w-7xl mx-auto">
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
                         {/* Text and Stats */}
                         <div
-                            className={`lg:col-span-7 transition-all duration-700 ${
-                                isGeoInView ? "animate__animated animate__fadeInLeft" : "opacity-0"
-                            }`}
+                            className="lg:col-span-7 min-w-0"
                         >
-                            <span className="text-primary font-bold uppercase tracking-widest text-xs md:text-sm mb-3 inline-block">
-                                The Sacred Soil
-                            </span>
-                            <h2 className="text-3xl sm:text-4xl md:text-5xl font-primary-title text-accent leading-tight mb-6">
-                                The Foothills of Banahaw: <br />
-                                <span className="italic font-normal">Dolores, Quezon</span>
+                            <h2 className="text-3xl sm:text-4xl md:text-5xl font-primary-title text-accent leading-tight mb-6 break-words">
+                                The Foothills of Banahaw
+                                <span className="block text-primary font-normal">Dolores, Quezon</span>
                             </h2>
-                            <p className="text-sm md:text-base text-primary-text-color/80 mb-8 leading-relaxed">
+                            <p className="text-base md:text-lg text-primary-text-color/80 mb-10 leading-relaxed max-w-3xl">
                                 Our home rests at the serene foothills of Mount Banahaw—a mountain revered for generations as a mystical spiritual sanctuary. Here, subterranean spring waters flow pure, volcanic mineral rocks radiate calm, and thick tree canopies generate rich phytoncides that naturally lower cortisol levels.
                             </p>
 
-                            {/* 4 Fast Stat Cards */}
-                            <div className="grid grid-cols-2 sm:grid-cols-2 gap-4 md:gap-6">
-                                <div className="p-6 bg-background rounded-3xl border border-border">
-                                    <p className="text-3xl md:text-4xl font-bold text-primary font-primary-title">1st</p>
-                                    <p className="text-xs md:text-sm text-primary-text-color/70 mt-1 font-semibold">
-                                        Registered Wellness Operator in Quezon
-                                    </p>
+                            <dl className="grid grid-cols-2 gap-x-6 md:gap-x-10 border-t border-border">
+                                <div className="py-6 md:py-8 border-b border-border">
+                                    <dt className="text-sm md:text-base text-primary-text-color/75 leading-snug max-w-[22ch]">Registered Wellness Operator in Quezon</dt>
+                                    <dd className="mt-3 text-5xl md:text-6xl tabular-nums font-primary-title text-primary">1st</dd>
                                 </div>
-                                <div className="p-6 bg-background rounded-3xl border border-border">
-                                    <p className="text-3xl md:text-4xl font-bold text-accent font-primary-title">100%</p>
-                                    <p className="text-xs md:text-sm text-primary-text-color/70 mt-1 font-semibold">
-                                        Regenerative & Eco-Conscious
-                                    </p>
+                                <div className="py-6 md:py-8 border-b border-border">
+                                    <dt className="text-sm md:text-base text-primary-text-color/75 leading-snug max-w-[22ch]">Regenerative &amp; Eco-Conscious</dt>
+                                    <dd className="mt-3 text-5xl md:text-6xl tabular-nums font-primary-title text-accent">100%</dd>
                                 </div>
-                                <div className="p-6 bg-background rounded-3xl border border-border">
-                                    <p className="text-3xl md:text-4xl font-bold text-primary font-primary-title">2</p>
-                                    <p className="text-xs md:text-sm text-primary-text-color/70 mt-1 font-semibold">
-                                        Pilot Sanctuaries (Peace in Nature & Banahaw Circle)
-                                    </p>
+                                <div className="py-6 md:py-8">
+                                    <dt className="text-sm md:text-base text-primary-text-color/75 leading-snug max-w-[22ch]">Pilot Sanctuaries (Peace in Nature &amp; Banahaw Circle)</dt>
+                                    <dd className="mt-3 text-5xl md:text-6xl tabular-nums font-primary-title text-primary">2</dd>
                                 </div>
-                                <div className="p-6 bg-background rounded-3xl border border-border">
-                                    <p className="text-3xl md:text-4xl font-bold text-accent font-primary-title">2</p>
-                                    <p className="text-xs md:text-sm text-primary-text-color/70 mt-1 font-semibold">
-                                        Pillar NGO & Cooperative Allies (LABB & KALIPI)
-                                    </p>
+                                <div className="py-6 md:py-8">
+                                    <dt className="text-sm md:text-base text-primary-text-color/75 leading-snug max-w-[22ch]">Pillar NGO &amp; Cooperative Allies (LABB &amp; KALIPI)</dt>
+                                    <dd className="mt-3 text-5xl md:text-6xl tabular-nums font-primary-title text-accent">2</dd>
                                 </div>
-                            </div>
+                            </dl>
                         </div>
 
                         {/* Image Showcase */}
                         <div
-                            className={`lg:col-span-5 transition-all duration-700 ${
-                                isGeoInView ? "animate__animated animate__fadeInRight" : "opacity-0"
-                            }`}
+                            className="lg:col-span-5 min-w-0 lg:pt-12"
                         >
                             <div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white aspect-[4/5] group">
                                 <img
@@ -371,179 +314,147 @@ export default function OurStory() {
                 </div>
             </section>
 
-            {/* 4. GUIDING PILLARS: OUR VALUES & STEWARDSHIP */}
+            {/* 4. ROOTS OF TAHAK */}
             <section
-                ref={valuesRef}
                 className="py-20 md:py-32 px-6 md:px-12 max-w-7xl mx-auto"
             >
-                <div
-                    className={`text-center max-w-3xl mx-auto mb-16 md:mb-20 transition-all duration-700 ${
-                        isValuesInView ? "animate__animated animate__fadeInUp" : "opacity-0"
-                    }`}
-                >
-                    <span className="text-primary font-bold uppercase tracking-widest text-xs md:text-sm mb-3 inline-block">
-                        The Core of Our Work
-                    </span>
-                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-primary-title text-accent leading-tight mb-4">
-                        Pillars of Sacred Stewardship
-                    </h2>
-                    <p className="text-sm md:text-base text-primary-text-color/75 leading-relaxed">
-                        Every package, trail walk, and healing session is guided by a commitment to the land, traditional heritage, and human flourishing.
-                    </p>
-                </div>
+                <div className="max-w-7xl mx-auto">
+                    <header className="max-w-3xl mb-10 md:mb-14">
+                        <h2 className="text-3xl sm:text-4xl md:text-5xl font-primary-title text-accent leading-tight mb-4 break-words">
+                            Roots of TahaK
+                        </h2>
+                        <p className="text-base text-primary-text-color/75 leading-relaxed">
+                            Every package, trail walk, and healing session is guided by a commitment to the land, traditional heritage, and human flourishing.
+                        </p>
+                    </header>
 
-                {/* 3 Pillar Cards */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-10">
-                    {guidingValues.map((pillar, idx) => (
-                        <div
-                            key={idx}
-                            className={`bg-white rounded-3xl p-8 md:p-10 border border-border shadow-sm hover:shadow-xl transition-all duration-500 hover:-translate-y-2 flex flex-col justify-between ${
-                                isValuesInView ? "animate__animated animate__fadeInUp" : "opacity-0"
-                            }`}
-                            style={{ animationDelay: `${idx * 150}ms` }}
-                        >
-                            <div>
-                                <div className="flex items-center justify-between mb-6">
-                                    <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
-                                        {pillar.icon}
-                                    </div>
-                                    <span className={`text-xs font-bold uppercase tracking-wider px-3.5 py-1 rounded-full ${pillar.badgeColor}`}>
-                                        {pillar.badge}
-                                    </span>
-                                </div>
-
-                                <h3 className="text-2xl font-bold text-accent mb-1 font-primary-title">
-                                    {pillar.title}
-                                </h3>
-                                <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-4">
-                                    {pillar.tagline}
-                                </p>
-
-                                <p className="text-sm text-primary-text-color/80 leading-relaxed mb-6">
-                                    {pillar.desc}
-                                </p>
-
-                                {/* Highlights with CheckCircle2 */}
-                                <ul className="space-y-3.5 border-t border-border pt-6">
-                                    {pillar.highlights.map((item, hIdx) => (
-                                        <li key={hIdx} className="flex items-start gap-3 text-xs md:text-sm text-primary-text-color/85 leading-relaxed">
-                                            <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                                            <span>{item}</span>
-                                        </li>
-                                    ))}
-                                </ul>
+                    <div className="min-w-0">
+                            <div className="flex flex-col items-center">
+                                <img src={tahakLogo} alt="TahaK" width="240" height="240" className="w-28 h-28 md:w-36 md:h-36 object-contain" />
+                                <span className="mt-2 text-sm text-primary-text-color/65">TahaK</span>
                             </div>
 
-                            <div className="mt-8 pt-6 border-t border-border/60">
-                                <span className="text-xs font-medium text-primary-text-color/60 italic">
-                                    Core ethical commitment
-                                </span>
+                            <svg className="hidden md:block w-full h-24 lg:h-32 text-primary" viewBox="0 0 900 150" preserveAspectRatio="none" role="img" aria-label="Three roots connect TahaK to its values of conservation, cultural wisdom, and shared prosperity">
+                                <path d="M450 0 C450 45 150 42 150 145 M450 0 C450 55 450 80 450 145 M450 0 C450 45 750 42 750 145" fill="none" stroke="currentColor" strokeWidth="2" />
+                                <path d="M150 82 C125 100 125 120 105 145 M150 92 C175 112 170 125 190 145 M450 85 C420 105 430 125 405 145 M450 88 C480 108 470 128 495 145 M750 82 C725 102 730 125 705 145 M750 92 C780 108 775 128 800 145" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.55" />
+                                <circle cx="150" cy="145" r="5" fill="currentColor" />
+                                <circle cx="450" cy="145" r="5" fill="currentColor" />
+                                <circle cx="750" cy="145" r="5" fill="currentColor" />
+                            </svg>
+
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-10 gap-y-6">
+                                {guidingValues.map((pillar) => (
+                                    <details key={pillar.title} className="group min-w-0 border-t border-border pt-2">
+                                        <summary className="list-none cursor-pointer rounded-xl py-4 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4 active:text-primary [&::-webkit-details-marker]:hidden">
+                                            <div className="flex items-start gap-3">
+                                                <span className="shrink-0 text-primary/70">{pillar.icon}</span>
+                                                <div className="min-w-0 flex-1">
+                                                    <h3 className="font-primary-title text-lg leading-snug text-accent/90 break-words">{pillar.title}</h3>
+                                                    <p className="mt-2 text-sm font-medium text-primary/80">{pillar.tagline}</p>
+                                                </div>
+                                                <ChevronDown aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-primary/70 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                                            </div>
+                                            <p className="mt-4 text-base leading-relaxed text-primary-text-color/70">{pillar.desc}</p>
+                                            <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/70 pt-3">
+                                                <span className="text-sm text-primary-text-color/60">{pillar.badge}</span>
+                                                <span className="text-sm font-medium text-primary group-open:hidden">View commitments</span>
+                                                <span className="hidden text-sm font-medium text-primary group-open:inline">Hide commitments</span>
+                                            </div>
+                                        </summary>
+                                        <ul className="space-y-3 border-t border-border/70 py-4 pl-1">
+                                            {pillar.highlights.map((item) => (
+                                                <li key={item} className="flex items-start gap-3 text-base leading-relaxed text-primary-text-color/80">
+                                                    <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary/70" />
+                                                    <span>{item}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </details>
+                                ))}
                             </div>
-                        </div>
-                    ))}
+                    </div>
                 </div>
             </section>
 
-            {/* 5. ALLIES & SANCTUARIES LINK */}
-            <section className="bg-white py-16 md:py-24 px-6 md:px-12 border-t border-border">
-                <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
-                    <div className="max-w-2xl text-center md:text-left">
-                        <span className="text-xs uppercase font-bold tracking-widest text-primary mb-2 block">
-                            Collaborative Sanctuary
-                        </span>
-                        <h3 className="text-2xl md:text-3xl font-primary-title text-accent mb-3">
-                            Meet Our Operations Sites & Community Allies
-                        </h3>
-                        <p className="text-sm md:text-base text-primary-text-color/75">
-                            Learn more about how we work alongside Banahaw Circle Nature Retreat, Peace in Nature Farm Resort, LABB, and KALIPI to sustain our mission.
-                        </p>
-                    </div>
+            {/* 5. PARTNERS AND SANCTUARIES */}
+            <section className="border-y border-border bg-surface px-6 py-16 md:px-10 md:py-20">
+                <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-center gap-6 md:gap-8 lg:grid-cols-12">
+                    <h2 className="min-w-0 font-primary-title text-3xl leading-tight text-accent md:text-4xl lg:col-span-5 break-words">
+                        Our Operations Sites &amp; Community Allies
+                    </h2>
+                    <p className="min-w-0 text-base leading-relaxed text-primary-text-color/75 lg:col-span-5">
+                        Learn more about how we work alongside Banahaw Circle Nature Retreat, Peace in Nature Farm Resort, LABB, and KALIPI to sustain our mission.
+                    </p>
                     <Link
                         to="/partners"
-                        className="shrink-0 inline-flex items-center gap-3 bg-primary text-white hover:bg-primary/90 px-8 py-3.5 rounded-full font-bold text-sm md:text-base transition-all transform hover:scale-105 shadow-md"
+                        className="inline-flex min-h-12 items-center gap-3 font-semibold text-primary underline underline-offset-4 transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4 lg:col-span-2"
                     >
                         <span>Explore Our Partners</span>
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                     </Link>
                 </div>
             </section>
 
-            {/* 6. CALL TO ACTION BANNER */}
-            <section
-                ref={ctaRef}
-                className="py-20 md:py-28 px-6 md:px-12 max-w-7xl mx-auto"
-            >
-                <div
-                    className={`relative rounded-[2.5rem] overflow-hidden bg-accent text-white p-10 sm:p-14 md:p-20 shadow-2xl text-center flex flex-col items-center transition-all duration-700 ${
-                        isCtaInView ? "animate__animated animate__zoomIn" : "opacity-0"
-                    }`}
-                >
-                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/30 via-accent to-accent z-0" />
-
-                    <div className="relative z-10 max-w-3xl mx-auto">
-                        <span className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 px-4 py-1.5 rounded-full text-xs md:text-sm font-semibold tracking-wide text-emerald-200 mb-6">
-                            <Sparkles className="w-4 h-4" />
-                            Live the Experience
-                        </span>
-
-                        <h2 className="text-3xl sm:text-5xl md:text-6xl font-primary-title font-normal leading-tight mb-6">
-                            Be Part of the <br />
-                            <span className="italic font-light text-emerald-200">TAHAK Healing Story</span>
+            {/* 6. TAHAK EXPERIENCE */}
+            <section className="bg-accent px-6 py-16 text-accent-ink md:px-10 md:py-24">
+                <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-12 lg:gap-y-14">
+                    <div className="min-w-0 lg:col-span-7">
+                        <h2 className="mb-5 max-w-[13ch] break-words font-primary-title text-4xl leading-tight md:text-5xl lg:text-6xl">
+                            Be Part of the TahaK Healing Story
                         </h2>
-
-                        <p className="text-base sm:text-lg md:text-xl text-white/85 mb-10 leading-relaxed font-primary-text max-w-2xl mx-auto">
-                            Don't just read about our sanctuary. Step into the lush forests, receive traditional Hilot care, and let Mount Banahaw restore your spirit.
+                        <p className="max-w-2xl text-base leading-relaxed text-accent-ink/80 md:text-lg">
+                            Live the experience. Walk Banahaw’s lush forests, receive traditional Hilot care, and restore your spirit.
                         </p>
-
-                        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 w-full">
-                            <button
-                                onClick={() => navigate("/packages")}
-                                className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-primary text-white hover:bg-primary/90 px-10 py-4 rounded-full font-bold text-base md:text-lg transition-all transform hover:scale-105 shadow-xl cursor-pointer"
-                            >
-                                <span>Explore Curated Packages</span>
-                                <ArrowRight className="w-5 h-5" />
-                            </button>
-
-                            <button
-                                onClick={() => navigate("/create")}
-                                className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-white text-accent hover:bg-emerald-50 px-10 py-4 rounded-full font-bold text-base md:text-lg transition-all transform hover:scale-105 shadow-xl cursor-pointer"
-                            >
-                                <Compass className="w-5 h-5 text-primary" />
-                                <span>Build Custom Itinerary</span>
-                            </button>
-                        </div>
-
-                        {/* Assurance Badges */}
-                        <div className="flex flex-wrap items-center justify-center gap-6 mt-12 text-xs md:text-sm text-white/70">
-                            <div className="flex items-center gap-2">
-                                <ShieldCheck className="w-4 h-4 text-emerald-300" />
-                                <span>Pioneering Certified Operator</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <ShieldCheck className="w-4 h-4 text-emerald-300" />
-                                <span>100% Nature-Immersed</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <ShieldCheck className="w-4 h-4 text-emerald-300" />
-                                <span>Regenerative Community Impact</span>
-                            </div>
-                        </div>
                     </div>
+
+                    <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row lg:col-span-5 lg:flex-col lg:justify-center">
+                        <button
+                            type="button"
+                            onClick={() => navigate("/packages")}
+                            className="inline-flex min-h-12 w-full items-center justify-between gap-4 rounded-full bg-primary px-6 py-3 font-semibold text-accent-ink transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-accent-ink focus-visible:outline-offset-4 sm:w-auto lg:w-full"
+                        >
+                            <span>Explore Curated Packages</span>
+                            <ArrowRight aria-hidden="true" className="h-5 w-5 shrink-0" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => navigate("/create")}
+                            className="inline-flex min-h-12 w-full items-center justify-between gap-4 rounded-full border border-accent-ink/35 px-6 py-3 font-semibold text-accent-ink transition-colors hover:bg-accent-ink/10 focus-visible:outline-2 focus-visible:outline-accent-ink focus-visible:outline-offset-4 sm:w-auto lg:w-full"
+                        >
+                            <span>Build Custom Itinerary</span>
+                            <Compass aria-hidden="true" className="h-5 w-5 shrink-0" />
+                        </button>
+                    </div>
+
+                    <ul className="grid grid-cols-1 gap-5 border-t border-accent-ink/20 pt-6 text-sm text-accent-ink/75 sm:grid-cols-3 lg:col-span-12">
+                        <li className="flex items-start gap-3">
+                            <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink/70" />
+                            <span>Pioneering Certified Operator</span>
+                        </li>
+                        <li className="flex items-start gap-3">
+                            <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink/70" />
+                            <span>100% Nature-Immersed</span>
+                        </li>
+                        <li className="flex items-start gap-3">
+                            <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink/70" />
+                            <span>Regenerative Community Impact</span>
+                        </li>
+                    </ul>
                 </div>
             </section>
 
-            {/* 7. MEET OUR TEAM — Subtle Link */}
-            <section className="py-10 px-6 md:px-12 max-w-7xl mx-auto text-center">
-                <Link
-                    to="/our-team"
-                    className="inline-flex items-center gap-2 text-sm text-primary-text-color/50 hover:text-primary transition-colors duration-200 group"
-                >
-                    <Users className="w-3.5 h-3.5 group-hover:scale-110 transition-transform duration-200" />
-                    <span className="underline underline-offset-4 decoration-dotted">
-                        More info about our team
-                    </span>
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-200" />
-                </Link>
+            {/* 7. MEET OUR TEAM */}
+            <section className="border-b border-border bg-background px-6 py-7 md:px-10">
+                <div className="mx-auto flex max-w-[1440px] justify-end">
+                    <Link
+                        to="/our-team"
+                        className="group inline-flex min-h-12 items-center gap-3 rounded-full border border-primary/20 bg-primary/5 px-5 text-base font-medium text-primary transition-colors hover:border-primary/40 hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4"
+                    >
+                        <Users aria-hidden="true" className="h-4 w-4 shrink-0" />
+                        <span className="underline underline-offset-4 decoration-dotted">More info about our team</span>
+                        <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+                    </Link>
+                </div>
             </section>
 
             {/* 8. CONTACT & INQUIRY FORM */}

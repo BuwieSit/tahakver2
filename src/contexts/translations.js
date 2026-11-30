@@ -2,6 +2,7 @@ export const translations = {
     EN: {
         home: "Home",
         ourStory: "Our Story",
+        ourTeam: "Our Team",
         packages: "Packages",
         create: "Create",
         partners: "Partners",
@@ -11,6 +12,7 @@ export const translations = {
     UK: {
         home: "Home",
         ourStory: "Our Story",
+        ourTeam: "Our Team",
         packages: "Packages",
         create: "Create",
         partners: "Partners",
@@ -20,6 +22,7 @@ export const translations = {
     FR: {
         home: "Accueil",
         ourStory: "Notre Histoire",
+        ourTeam: "Notre Équipe",
         packages: "Forfaits",
         create: "Créer",
         partners: "Partenaires",
@@ -29,6 +32,7 @@ export const translations = {
     KO: {
         home: "홈",
         ourStory: "우리의 이야기",
+        ourTeam: "우리 팀",
         packages: "패키지",
         create: "만들기",
         partners: "파트너",
@@ -38,6 +42,7 @@ export const translations = {
     JA: {
         home: "ホーム",
         ourStory: "ストーリー",
+        ourTeam: "チーム",
         packages: "パッケージ",
         create: "作成",
         partners: "パートナー",

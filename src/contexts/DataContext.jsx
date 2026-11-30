@@ -38,12 +38,20 @@ export const DataProvider = ({ children }) => {
   ];
 
   const defaultActivities = [
-    { id: 1, name: "Forest Bathing", price: 500, icon: "🌲", category: "Wellness" },
-    { id: 2, name: "Mountain Trekking", price: 800, icon: "⛰️", category: "Adventure" },
-    { id: 3, name: "Traditional Hilot", price: 1200, icon: "👐", category: "Wellness" },
-    { id: 4, name: "Farm-to-Table Lunch", price: 600, icon: "🥗", category: "Food" },
-    { id: 5, name: "Waterfalls Swim", price: 300, icon: "🌊", category: "Leisure" },
-    { id: 6, name: "Tea Ritual", price: 400, icon: "🍵", category: "Culture" },
+    { id: 1,  name: "Mt. Banahaw Guided Trek & Folklore Storytelling", price: 950,  icon: "⛰️", category: "Adventure" },
+    { id: 2,  name: "Forest Bathing",                                   price: 500,  icon: "🌲", category: "Wellness"  },
+    { id: 3,  name: "Sta. Lucia Falls Water Meditation & Cleansing",    price: 650,  icon: "💧", category: "Wellness"  },
+    { id: 4,  name: "Arnis Stick Yoga",                                 price: 550,  icon: "🥋", category: "Wellness"  },
+    { id: 5,  name: "Tuob with Coconut Charcoal & Traditional Hilot",   price: 1200, icon: "👐", category: "Wellness"  },
+    { id: 6,  name: "Kawa Bath",                                        price: 800,  icon: "🛁", category: "Wellness"  },
+    { id: 7,  name: "Organic Farm-to-Table Tour (FarmKO)",              price: 700,  icon: "🌾", category: "Food"      },
+    { id: 8,  name: "Nature Sound Bathing & Meditation",                price: 450,  icon: "🎵", category: "Wellness"  },
+    { id: 9,  name: "Bonfire Gathering & Pakikipagkapwa Circle",        price: 350,  icon: "🔥", category: "Culture"   },
+    { id: 10, name: "Tacsyapo Wall Reflection",                         price: 300,  icon: "🪨", category: "Culture"   },
+    { id: 11, name: "Stargazing",                                       price: 250,  icon: "🌟", category: "Leisure"   },
+    { id: 12, name: "Baybayin Affirmation",                             price: 400,  icon: "✍️", category: "Culture"   },
+    { id: 13, name: "Tree Planting",                                    price: 300,  icon: "🌱", category: "Culture"   },
+    { id: 14, name: "Herbal Tea / Coconut Charcoal Detox Welcome",      price: 200,  icon: "🍵", category: "Food"      },
   ];
 
   // Initialize state from localStorage or defaults
@@ -70,7 +78,18 @@ export const DataProvider = ({ children }) => {
     const saved = localStorage.getItem('tahak_activities');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        // Cleanse legacy placeholder activities (old 6-item list) by detecting
+        // names that only existed in the placeholder set.
+        const legacyNames = new Set([
+          "Mountain Trekking", "Traditional Hilot",
+          "Farm-to-Table Lunch", "Waterfalls Swim", "Tea Ritual"
+        ]);
+        if (Array.isArray(parsed) && parsed.some(a => legacyNames.has(a.name))) {
+          localStorage.setItem('tahak_activities', JSON.stringify(defaultActivities));
+          return defaultActivities;
+        }
+        return parsed;
       } catch (e) {
         console.error("Failed to parse activities from localStorage", e);
         return defaultActivities;

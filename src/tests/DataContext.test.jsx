@@ -38,9 +38,9 @@ describe('DataContext', () => {
       expect(screen.getByTestId('pkg-count')).toHaveTextContent('3');
     });
 
-    it('provides 6 default activities when localStorage is empty', () => {
+    it('provides 14 default activities when localStorage is empty', () => {
       render(<DataProvider><DataConsumer /></DataProvider>);
-      expect(screen.getByTestId('act-count')).toHaveTextContent('6');
+      expect(screen.getByTestId('act-count')).toHaveTextContent('14');
     });
 
     it('first default package title is "Kapwa Package (3D2N)"', () => {
@@ -48,15 +48,15 @@ describe('DataContext', () => {
       expect(screen.getByTestId('first-pkg-title')).toHaveTextContent('Kapwa Package (3D2N)');
     });
 
-    it('first default activity name is "Forest Bathing"', () => {
+    it('first default activity name is "Mt. Banahaw Guided Trek & Folklore Storytelling"', () => {
       render(<DataProvider><DataConsumer /></DataProvider>);
-      expect(screen.getByTestId('first-act-name')).toHaveTextContent('Forest Bathing');
+      expect(screen.getByTestId('first-act-name')).toHaveTextContent('Mt. Banahaw Guided Trek & Folklore Storytelling');
     });
 
     it('activity prices are numbers, not strings', () => {
       render(<DataProvider><DataConsumer /></DataProvider>);
-      // "500" displayed, but we verify it is a numeric value in the source
-      expect(screen.getByTestId('first-act-price')).toHaveTextContent('500');
+      // first activity (Mt. Banahaw Guided Trek) costs ₱950
+      expect(screen.getByTestId('first-act-price')).toHaveTextContent('950');
     });
   });
 
@@ -70,7 +70,7 @@ describe('DataContext', () => {
     it('writes activities to localStorage on mount', () => {
       render(<DataProvider><DataConsumer /></DataProvider>);
       const stored = JSON.parse(localStorage.getItem('tahak_activities'));
-      expect(stored).toHaveLength(6);
+      expect(stored).toHaveLength(14);
     });
 
     it('updates localStorage when packages state changes', async () => {
@@ -87,7 +87,7 @@ describe('DataContext', () => {
       render(<DataProvider><DataConsumer /></DataProvider>);
       await user.click(screen.getByText('Add Activity'));
       const stored = JSON.parse(localStorage.getItem('tahak_activities'));
-      expect(stored).toHaveLength(7);
+      expect(stored).toHaveLength(15);
     });
 
     it('hydrates packages from localStorage on re-mount', () => {
@@ -114,7 +114,7 @@ describe('DataContext', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       render(<DataProvider><DataConsumer /></DataProvider>);
       expect(screen.getByTestId('pkg-count')).toHaveTextContent('3');
-      expect(screen.getByTestId('act-count')).toHaveTextContent('6');
+      expect(screen.getByTestId('act-count')).toHaveTextContent('14');
       consoleSpy.mockRestore();
     });
   });

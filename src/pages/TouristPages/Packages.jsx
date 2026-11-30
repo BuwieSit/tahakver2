@@ -1,32 +1,34 @@
-import { useState, useMemo, useEffect } from "react";
+import { createElement, useState, useMemo, useEffect } from "react";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import ContactForm from "../../components/ContactForm";
 import { useNavigate } from "react-router-dom";
-import { 
-    Clock, 
-    Users, 
-    Star, 
-    Search, 
-    X, 
-    Check, 
-    ArrowRight, 
-    Sparkles, 
-    ShieldCheck, 
-    Utensils, 
-    Compass, 
-    CalendarCheck, 
-    ChevronDown, 
+import {
+    Clock,
+    Users,
+    Search,
+    X,
+    Check,
+    ArrowRight,
+    Sparkles,
+    Compass,
+    CalendarCheck,
+    ChevronDown,
     ChevronUp,
     SlidersHorizontal,
-    HeartHandshake,
-    Flame,
     TreePine
 } from 'lucide-react';
 import { useData } from "../../contexts/DataContext";
+import useInView from "../../hooks/useInView";
 import samasama1 from "../../assets/TOUR_PACKAGES/samasama1.png";
+import samasama2 from "../../assets/TOUR_PACKAGES/samasama2.png";
+import kapwa1 from "../../assets/TOUR_PACKAGES/kapwa1.png";
+import kapwa2 from "../../assets/TOUR_PACKAGES/kapwa2.png";
+import ugnayan1 from "../../assets/TOUR_PACKAGES/ugnayan1.png";
+import ugnayan2 from "../../assets/TOUR_PACKAGES/ugnayan2.png";
 
-// Helper to determine category tags for packages
+/* ─── Package helpers (content-only, wiring unchanged) ─────────────────── */
+
 export const getPackageCategory = (pkg) => {
     const text = `${pkg?.title || ""} ${pkg?.duration || ""} ${pkg?.desc || ""}`.toLowerCase();
     if (text.includes("3 days") || text.includes("3d2n")) return "3D2N Retreat";
@@ -35,10 +37,8 @@ export const getPackageCategory = (pkg) => {
     return "Wellness Tour";
 };
 
-// Preset authentic inclusions from TOUR_PACKAGES.md
 export const getPackageInclusions = (pkg) => {
     const presetInclusions = {
-        // Kapwa Package (3D2N)
         1: [
             "Mt. Banahaw guided trek with Pamumuwesto",
             "Banahaw Circle Nature Retreat stay (2 Nights)",
@@ -48,7 +48,6 @@ export const getPackageInclusions = (pkg) => {
             "Restorative Kawa bath & Tacsyapo reflection",
             "All wholesome meals & welcome herbal/charcoal detox"
         ],
-        // Ugnayan Package (2D1N)
         2: [
             "Banahaw Circle Nature Retreat stay (1 Night)",
             "Arnis stick yoga & Mt. Banahaw forest bathing",
@@ -57,7 +56,6 @@ export const getPackageInclusions = (pkg) => {
             "Farm-to-table lunch & bonfire cultural story circle",
             "Kawa bath & Tacsyapo reflection activity"
         ],
-        // Sama-Sama Package (Day Tour)
         3: [
             "Mt. Banahaw guided trek with folklore storytelling",
             "Arnis stick yoga & guided forest bathing",
@@ -67,11 +65,7 @@ export const getPackageInclusions = (pkg) => {
             "Tacsyapo wall reflection activity"
         ],
     };
-
-    if (pkg?.id && presetInclusions[pkg.id]) {
-        return presetInclusions[pkg.id];
-    }
-
+    if (pkg?.id && presetInclusions[pkg.id]) return presetInclusions[pkg.id];
     return [
         "Accredited local eco-guide & safety steward",
         "Quezon conservation & entry fees included",
@@ -79,675 +73,1020 @@ export const getPackageInclusions = (pkg) => {
     ];
 };
 
-// Preset detailed itineraries strictly matching TOUR_PACKAGES.md
 export const getPackageItinerary = (pkg) => {
     const presetItineraries = {
-        // Kapwa Package (3D2N)
         1: [
-            { 
-                time: "Day 1", 
-                title: "Tangan ni Ama (Grounding & Cleansing)", 
-                desc: "7 AM Herbal Tea / Coconut Charcoal Detox Drink • Mt. Banahaw Guided Trek with Folklore Storytelling and Pamumuwesto • Wholesome Lunch • Forest Bathing • 2 PM Sta. Lucia Falls Water Meditation & Cleansing with Coconut Treat • 3:30 PM Transfer to Banahaw Circle Nature Retreat • Nature Sound Bathing & Meditation • Dinner • Bonfire Gathering & Pakikipagkapwa Circle." 
+            {
+                time: "Day 1",
+                title: "Tangan ni Ama: Grounding and Cleansing",
+                desc: "7 AM Herbal Tea / Coconut Charcoal Detox Drink. Mt. Banahaw Guided Trek with Folklore Storytelling and Pamumuwesto. Wholesome Lunch. Forest Bathing. 2 PM Sta. Lucia Falls Water Meditation & Cleansing with Coconut Treat. 3:30 PM Transfer to Banahaw Circle Nature Retreat. Nature Sound Bathing & Meditation. Dinner. Bonfire Gathering & Pakikipagkapwa Circle."
             },
-            { 
-                time: "Day 2", 
-                title: "Kalinga ni Inay (Nurturing & Cultural Healing)", 
-                desc: "Audio-Visual Cultural Immersion with Herbal Detox • Arnis Stick Yoga with Nature Dawn Chorus • Immersive Organic Farm to Table Day Tour Activity with Lunch at FarmKO • Tuob with Coconut Charcoal & Traditional Hilot Session • Herbal Tea & Cultural Story Circle with Sound Bathing • Dinner • Stargazing Activity (or Rain Meditation / Seasonal Firefly Watching)." 
+            {
+                time: "Day 2",
+                title: "Kalinga ni Inay: Nurturing and Cultural Healing",
+                desc: "Audio-Visual Cultural Immersion with Herbal Detox. Arnis Stick Yoga with Nature Dawn Chorus. Immersive Organic Farm to Table Day Tour Activity with Lunch at FarmKO. Tuob with Coconut Charcoal & Traditional Hilot Session. Herbal Tea & Cultural Story Circle with Sound Bathing. Dinner. Stargazing Activity (or Rain Meditation / Seasonal Firefly Watching)."
             },
-            { 
-                time: "Day 3", 
-                title: "Yapak ni Bunso (Integration & Release)", 
-                desc: "Banahaw Sunrise Breakfast • Restorative Kawa Bath • Tacsyapo Wall Reflection Activity • Optional: Baybayin Affirmation & Tree Planting Activity." 
+            {
+                time: "Day 3",
+                title: "Yapak ni Bunso: Integration and Release",
+                desc: "Banahaw Sunrise Breakfast. Restorative Kawa Bath. Tacsyapo Wall Reflection Activity. Optional: Baybayin Affirmation & Tree Planting Activity."
             }
         ],
-        // Ugnayan Package (2D1N)
         2: [
-            { 
-                time: "Day 1", 
-                title: "Sandigan kay Kuya (Protection & Connection)", 
-                desc: "7 AM Herbal Tea / Coconut Charcoal Detox Drink • Arnis Stick Yoga • Mt. Banahaw Guided Forest Bathing with Folklore Storytelling & Pamumuwesto • Lunch • 2 PM Sta. Lucia Falls Water Meditation & Cleansing with Coconut Treat • Tuob with Coconut Charcoal and Traditional Hilot • 4 PM Transfer to Banahaw Circle Nature Retreat • Dinner • Bonfire Gathering & Cultural Story Circle (Alternatives: Stargazing, Rain Meditation, Firefly Watching)." 
+            {
+                time: "Day 1",
+                title: "Sandigan kay Kuya: Protection and Connection",
+                desc: "7 AM Herbal Tea / Coconut Charcoal Detox Drink. Arnis Stick Yoga. Mt. Banahaw Guided Forest Bathing with Folklore Storytelling & Pamumuwesto. Lunch. 2 PM Sta. Lucia Falls Water Meditation & Cleansing with Coconut Treat. Tuob with Coconut Charcoal and Traditional Hilot. 4 PM Transfer to Banahaw Circle Nature Retreat. Dinner. Bonfire Gathering & Cultural Story Circle (Alternatives: Stargazing, Rain Meditation, Firefly Watching)."
             },
-            { 
-                time: "Day 2", 
-                title: "Paghilom kay Ate (Healing & Renewal)", 
-                desc: "Audio-Visual Cultural Immersion with Herbal Detox Drink • Restorative Kawa Bath • Tacsyapo Wall Reflection Activity • Immersive Organic Farm to Table Activity & Lunch • Optional: Baybayin Affirmation & Tree Planting Activity." 
+            {
+                time: "Day 2",
+                title: "Paghilom kay Ate: Healing and Renewal",
+                desc: "Audio-Visual Cultural Immersion with Herbal Detox Drink. Restorative Kawa Bath. Tacsyapo Wall Reflection Activity. Immersive Organic Farm to Table Activity & Lunch. Optional: Baybayin Affirmation & Tree Planting Activity."
             }
         ],
-        // Sama-Sama Package (Day Tour)
         3: [
-            { 
-                time: "Morning", 
-                title: "Sulyap ng Tahanan: Arrival & Forest Immersion", 
-                desc: "7 AM Herbal Tea or Coconut Charcoal Detox Welcome Drink • Mt. Banahaw Guided Trek with Folklore Storytelling • Arnis Stick Yoga Session • Forest Bathing • Wholesome Farm Lunch." 
+            {
+                time: "Morning",
+                title: "Sulyap ng Tahanan: Arrival and Forest Immersion",
+                desc: "7 AM Herbal Tea or Coconut Charcoal Detox Welcome Drink. Mt. Banahaw Guided Trek with Folklore Storytelling. Arnis Stick Yoga Session. Forest Bathing. Wholesome Farm Lunch."
             },
-            { 
-                time: "Afternoon", 
-                title: "Banahaw Circle Retreat & Ancestral Hilot", 
-                desc: "Transfer to Banahaw Circle Nature Retreat • Kawa Bath with Complimentary Coconut Treat • Tuob with Coconut Charcoal and Traditional Hilot Session + Tea Tasting • Tacsyapo Wall Reflection Activity • Optional: Baybayin Affirmation & Tree Planting." 
+            {
+                time: "Afternoon",
+                title: "Banahaw Circle Retreat and Ancestral Hilot",
+                desc: "Transfer to Banahaw Circle Nature Retreat. Kawa Bath with Complimentary Coconut Treat. Tuob with Coconut Charcoal and Traditional Hilot Session + Tea Tasting. Tacsyapo Wall Reflection Activity. Optional: Baybayin Affirmation & Tree Planting."
             }
         ]
     };
-
-    if (pkg?.id && presetItineraries[pkg.id]) {
-        return presetItineraries[pkg.id];
-    }
-
+    if (pkg?.id && presetItineraries[pkg.id]) return presetItineraries[pkg.id];
     return [
-        { time: "Start", title: "Basecamp Arrival & Briefing", desc: `Welcome to Sta. Lucia/Dolores, Quezon and preparation for ${pkg?.title || "your journey"}.` },
-        { time: "Core Experience", title: "Guided Immersion", desc: pkg?.desc || "Experience the natural healing of Mount Banahaw." },
-        { time: "Conclusion", title: "Integration & Send-Off", desc: "Closing moments, local refreshments, and assistance with return travel." }
+        { time: "Start", title: "Basecamp Arrival & Briefing", desc: `Welcome to Sta. Lucia/Dolores, Quezon.` },
+        { time: "Core", title: "Guided Immersion", desc: pkg?.desc || "Experience the natural healing of Mount Banahaw." },
+        { time: "Close", title: "Integration & Send-Off", desc: "Closing moments, local refreshments, and return travel assistance." }
     ];
 };
+
+/* Map package id to its pair of local images */
+const PKG_IMAGES = {
+    1: { hero: kapwa1,    detail: kapwa2    },
+    2: { hero: ugnayan1,  detail: ugnayan2  },
+    3: { hero: samasama1, detail: samasama2 },
+};
+
+/* ─── Page component ────────────────────────────────────────────────────── */
 
 export default function Packages() {
     const navigate = useNavigate();
     const { packages } = useData();
 
-    // Search and filter states
-    const [searchQuery, setSearchQuery] = useState("");
+    const [searchQuery, setSearchQuery]           = useState("");
     const [selectedCategory, setSelectedCategory] = useState("all");
-    const [sortBy, setSortBy] = useState("recommended");
-    
-    // Quick-view modal state
+    const [sortBy, setSortBy]                     = useState("recommended");
     const [activeModalPackage, setActiveModalPackage] = useState(null);
+    const [openFaqIndex, setOpenFaqIndex]         = useState(null);
 
-    // FAQ Accordion state
-    const [openFaqIndex, setOpenFaqIndex] = useState(null);
-
-    // Close modal on Escape key
+    /* Escape closes modal */
     useEffect(() => {
-        const handleKeyDown = (e) => {
-            if (e.key === "Escape") {
-                setActiveModalPackage(null);
-            }
-        };
+        const handleKeyDown = (e) => { if (e.key === "Escape") setActiveModalPackage(null); };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, []);
 
-    // Filter categories definitions based on official packages
     const categories = [
-        { id: "all", label: "All Packages (3)" },
-        { id: "day", label: "Day Tour" },
-        { id: "overnight", label: "Multi-Day & Overnight (2D1N / 3D2N)" },
+        { id: "all",       label: "All (3)"       },
+        { id: "day",       label: "Day Tour"       },
+        { id: "overnight", label: "Overnight"      },
     ];
 
-    // Filter and sort packages
     const filteredPackages = useMemo(() => {
         return packages
             .filter((pkg) => {
-                // Search filter
                 const query = searchQuery.trim().toLowerCase();
-                const matchesSearch = 
+                const matchesSearch =
                     !query ||
                     pkg.title?.toLowerCase().includes(query) ||
                     pkg.desc?.toLowerCase().includes(query) ||
                     pkg.duration?.toLowerCase().includes(query) ||
                     pkg.group?.toLowerCase().includes(query);
-
                 if (!matchesSearch) return false;
-
-                // Category filter
                 if (selectedCategory === "all") return true;
-
-                if (selectedCategory === "day") {
-                    return pkg.duration?.toLowerCase().includes("day tour") || pkg.duration?.toLowerCase().includes("day trip") || pkg.duration?.toLowerCase().includes("hour");
-                }
-                if (selectedCategory === "overnight") {
-                    return pkg.duration?.toLowerCase().includes("night") || pkg.duration?.toLowerCase().includes("days");
-                }
+                if (selectedCategory === "day")
+                    return pkg.duration?.toLowerCase().includes("day tour") ||
+                           pkg.duration?.toLowerCase().includes("day trip") ||
+                           pkg.duration?.toLowerCase().includes("hour");
+                if (selectedCategory === "overnight")
+                    return pkg.duration?.toLowerCase().includes("night") ||
+                           pkg.duration?.toLowerCase().includes("days");
                 return true;
             })
             .sort((a, b) => {
-                if (sortBy === "price-asc") {
-                    return Number(a.price) - Number(b.price);
-                }
-                if (sortBy === "price-desc") {
-                    return Number(b.price) - Number(a.price);
-                }
-                if (sortBy === "duration") {
-                    return (a.duration || "").localeCompare(b.duration || "");
-                }
-                return (a.id || 0) - (b.id || 0); // Recommended order
+                if (sortBy === "price-asc")  return Number(a.price) - Number(b.price);
+                if (sortBy === "price-desc") return Number(b.price) - Number(a.price);
+                if (sortBy === "duration")   return (a.duration || "").localeCompare(b.duration || "");
+                return (a.id || 0) - (b.id || 0);
             });
     }, [packages, searchQuery, selectedCategory, sortBy]);
 
-    // Handle direct booking
-    const handleBookNow = (pkg) => {
-        navigate('/booking', { state: { selectedPackage: pkg } });
-    };
-
-    const toggleFaq = (index) => {
-        setOpenFaqIndex(openFaqIndex === index ? null : index);
-    };
+    const handleBookNow = (pkg) => navigate('/booking', { state: { selectedPackage: pkg } });
+    const toggleFaq = (index) => setOpenFaqIndex(openFaqIndex === index ? null : index);
 
     const faqs = [
         {
-            q: "What makes Tahak's three core packages unique?",
-            a: "Our three official packages—Sama-Sama (Day Tour), Ugnayan (2D1N), and Kapwa (3D2N)—are centered around authentic Filipino healing (Tuob, Hilot, Kawa Bath, and Arnis Yoga), community storytelling, and sacred nature immersion on the tranquil slopes of Mount Banahaw in Dolores and Sta. Lucia, Quezon."
+            q: "What makes Tahak's three packages distinct?",
+            a: "Kapwa (3D2N), Ugnayan (2D1N), and Sama-Sama (Day Tour) bring together Tuob, Hilot, Kawa Bath, Arnis Yoga, community storytelling, and nature immersion around Mount Banahaw in Dolores and Sta. Lucia, Quezon."
         },
         {
-            q: "How does the package booking process work?",
-            a: "Submitting a booking inquiry reserves your desired dates with zero immediate payment required. Our Dolores guide team checks accommodation availability at Banahaw Circle Nature Retreat, coordinates with organic farming partners, and returns a personalized itinerary and quote within 24 hours."
+            q: "How does booking work?",
+            a: "Submitting a booking inquiry reserves your requested dates with no immediate payment. Our Dolores guide team checks availability at Banahaw Circle Nature Retreat, coordinates with organic farming partners, and returns a personalized itinerary and quote within 24 hours."
         },
         {
-            q: "Are the optional activities (Baybayin Affirmation & Tree Planting) included?",
-            a: "Baybayin Affirmation and native Tree Planting can be added to any of our 3 packages upon request during booking. Our guides will ensure seedlings and calligraphy materials are prepared for your group."
+            q: "Are the optional activities included?",
+            a: "Baybayin Affirmation and native Tree Planting can be added to any package on request during booking. Our guides prepare seedlings and calligraphy materials for your group."
         },
         {
-            q: "What should I pack for our Mount Banahaw retreat?",
-            a: "We recommend comfortable walking or trail shoes with good grip, light breathable cotton wear, a swimwear/change of clothes for Sta. Lucia Falls and Kawa baths, a refillable water flask, and a light jacket for cool mountain evenings."
+            q: "What should I pack?",
+            a: "Trail shoes with good grip, light breathable cotton wear, swimwear for Sta. Lucia Falls and Kawa baths, a refillable flask, and a light jacket for cool mountain evenings."
         }
     ];
 
+    /* Scroll-reveal refs */
+    const [itinRef, itinInView] = useInView({ threshold: 0.12 });
+    const [faqRef,  faqInView]  = useInView({ threshold: 0.12 });
+
     return (
-        <div className="bg-background min-h-screen flex flex-col font-primary-text">
+        <div className="bg-background min-h-screen flex flex-col font-primary-text [&_button]:min-h-11 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-primary [&_button:focus-visible]:outline-offset-2 [&_button:active]:opacity-90 [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-55 [&_input]:min-h-11 [&_select]:min-h-11 [&_input:focus-visible]:outline-2 [&_input:focus-visible]:outline-primary [&_input:focus-visible]:outline-offset-2 [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-primary [&_select:focus-visible]:outline-offset-2">
             <Header />
 
-            {/* Main Content Area — No Hero Section as requested for direct booking access */}
-            <main className="flex-1 pt-28 md:pt-36 pb-16 md:pb-24 px-6 md:px-10 max-w-7xl mx-auto w-full">
-                
-                {/* Clean, Elegant Header Title Section */}
-                <div className="mb-10 md:mb-12">
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold tracking-widest uppercase mb-3">
-                        <Sparkles size={13} className="shrink-0" />
-                        <span>Official Tour Packages • Dolores, Quezon</span>
-                    </div>
-                    <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                        <div>
-                            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-primary-title text-accent tracking-tight mb-3">
-                                Our Sacred Journeys
-                            </h1>
-                            <p className="text-sm sm:text-base md:text-lg text-primary-text-color/75 max-w-2xl leading-relaxed">
-                                Choose from our three signature retreats—crafted with ancestral Hilot, Tuob cleansing, Arnis stick yoga, and Mount Banahaw nature stewardship.
-                            </p>
-                        </div>
+            {/* ══════════════════════════════════════════════════════════════
+                SECTION 1 — Index Hero
+                The package trio IS the visual. Head above, small.
+                Posture: Index — head small, content is the page's reason.
+            ══════════════════════════════════════════════════════════════ */}
+            <main id="main-content" className="flex-1">
+                <section className="pt-28 md:pt-36 pb-0 px-6 md:px-10"
+                         style={{ maxWidth: "var(--container)", margin: "0 auto", width: "100%" }}>
 
-                        {/* Quick Action: Custom builder link */}
-                        <div className="shrink-0">
-                            <button
-                                onClick={() => navigate('/create')}
-                                className="inline-flex items-center gap-2 text-xs md:text-sm font-bold text-accent bg-white hover:bg-primary/10 border border-border px-4 py-2.5 rounded-full shadow-sm transition-all cursor-pointer"
-                            >
-                                <Compass size={16} className="text-primary" />
-                                <span>Prefer custom activities? Build your own</span>
-                                <ArrowRight size={14} className="text-primary" />
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-        
-
-                {/* Trust & Booking Assurance Strip */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-10">
-                    <div className="bg-white p-3.5 md:p-4 rounded-2xl border border-border shadow-sm flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                            <ShieldCheck size={18} />
-                        </div>
-                        <div>
-                            <p className="font-bold text-accent text-xs md:text-sm">Banahaw Stewards</p>
-                            <p className="text-[11px] text-primary-text-color/65">Accredited cultural guides</p>
-                        </div>
-                    </div>
-                    <div className="bg-white p-3.5 md:p-4 rounded-2xl border border-border shadow-sm flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                            <Utensils size={18} />
-                        </div>
-                        <div>
-                            <p className="font-bold text-accent text-xs md:text-sm">Farm-to-Table</p>
-                            <p className="text-[11px] text-primary-text-color/65">FarmKO organic harvests</p>
-                        </div>
-                    </div>
-                    <div className="bg-white p-3.5 md:p-4 rounded-2xl border border-border shadow-sm flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                            <CalendarCheck size={18} />
-                        </div>
-                        <div>
-                            <p className="font-bold text-accent text-xs md:text-sm">24h Confirmation</p>
-                            <p className="text-[11px] text-primary-text-color/65">Direct quote confirmation</p>
-                        </div>
-                    </div>
-                    <div className="bg-white p-3.5 md:p-4 rounded-2xl border border-border shadow-sm flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                            <HeartHandshake size={18} />
-                        </div>
-                        <div>
-                            <p className="font-bold text-accent text-xs md:text-sm">Flexible Reschedule</p>
-                            <p className="text-[11px] text-primary-text-color/65">Zero-fee date changes</p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Interactive Search, Filter & Sort Hub */}
-                <div className="bg-white p-4 sm:p-6 rounded-3xl border border-border shadow-sm mb-8 space-y-4">
-                    <div className="flex flex-col md:flex-row gap-3 md:gap-4 items-stretch md:items-center justify-between">
-                        {/* Search Input */}
-                        <div className="relative flex-1">
-                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-primary/70" size={18} />
-                            <input
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Search by name, duration, or ritual (e.g. Kapwa, Hilot, Tuob, 3D2N)..."
-                                className="w-full pl-11 pr-10 py-3 bg-background border border-border rounded-2xl text-xs sm:text-sm text-primary-text-color placeholder:text-primary-text-color/45 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition"
-                            />
-                            {searchQuery && (
-                                <button
-                                    onClick={() => setSearchQuery("")}
-                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-accent transition p-1 cursor-pointer"
-                                    aria-label="Clear search"
-                                >
-                                    <X size={15} />
-                                </button>
-                            )}
-                        </div>
-
-                        {/* Sort Dropdown */}
-                        <div className="flex items-center gap-2 shrink-0">
-                            <label htmlFor="package-sort" className="text-xs font-bold text-accent whitespace-nowrap flex items-center gap-1.5">
-                                <SlidersHorizontal size={14} className="text-primary" />
-                                <span>Sort by:</span>
-                            </label>
-                            <select
-                                id="package-sort"
-                                value={sortBy}
-                                onChange={(e) => setSortBy(e.target.value)}
-                                className="bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-accent focus:outline-none focus:ring-2 focus:ring-primary/40 transition cursor-pointer"
-                            >
-                                <option value="recommended">Featured Order</option>
-                                <option value="price-asc">Price: Low to High</option>
-                                <option value="price-desc">Price: High to Low</option>
-                                <option value="duration">Duration</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    {/* Category Filter Pills */}
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1 no-scrollbar">
-                        {categories.map((cat) => {
-                            const isActive = selectedCategory === cat.id;
-                            return (
-                                <button
-                                    key={cat.id}
-                                    onClick={() => setSelectedCategory(cat.id)}
-                                    className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all duration-200 cursor-pointer ${
-                                        isActive
-                                            ? "bg-primary text-white shadow-md shadow-primary/20 scale-102"
-                                            : "bg-background text-accent/80 hover:text-accent hover:bg-primary/10 border border-border"
-                                    }`}
-                                >
-                                    {cat.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
-
-                {/* Results Count & Reset row */}
-                <div className="flex items-center justify-between mb-6 px-1">
-                    <p className="text-xs md:text-sm text-primary-text-color/70 font-medium">
-                        Showing <span className="font-bold text-accent">{filteredPackages.length}</span> of {packages.length} official packages
-                    </p>
-                    {(searchQuery || selectedCategory !== "all" || sortBy !== "recommended") && (
-                        <button
-                            onClick={() => {
-                                setSearchQuery("");
-                                setSelectedCategory("all");
-                                setSortBy("recommended");
-                            }}
-                            className="text-xs font-bold text-primary hover:text-accent underline flex items-center gap-1 cursor-pointer"
-                        >
-                            Reset all filters
-                        </button>
-                    )}
-                </div>
-
-                {/* Empty State */}
-                {filteredPackages.length === 0 && (
-                    <div className="bg-white rounded-3xl p-10 md:p-16 text-center border border-border shadow-sm max-w-xl mx-auto my-12">
-                        <div className="w-16 h-16 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto mb-4">
-                            <Search size={28} />
-                        </div>
-                        <h3 className="text-xl md:text-2xl font-bold font-primary-title text-accent mb-2">No matching packages</h3>
-                        <p className="text-sm text-primary-text-color/70 mb-6">
-                            We couldn't find any packages matching "{searchQuery}". Try searching for Kapwa, Ugnayan, or Sama-Sama.
+                    {/* Head block — left-aligned, small above the index */}
+                    <div className="mb-8 md:mb-10 max-w-2xl">
+                        <h1 className="font-primary-title text-accent"
+                            style={{
+                                fontSize: "var(--text-display-s)",
+                                lineHeight: 1.1,
+                                letterSpacing: "var(--tracking-display)",
+                                textWrap: "balance",
+                                overflowWrap: "break-word",
+                                minWidth: 0
+                            }}>
+                            Three journeys into Banahaw
+                        </h1>
+                        <p className="text-primary-text-color mt-3 leading-relaxed"
+                           style={{ fontSize: "var(--text-lead)", maxWidth: "52ch" }}>
+                            Hilot, Kawa soaks, forest bathing, and FarmKO meals on Mount Banahaw.
                         </p>
-                        <div className="flex flex-wrap items-center justify-center gap-3">
-                            <button
-                                onClick={() => {
-                                    setSearchQuery("");
-                                    setSelectedCategory("all");
-                                }}
-                                className="bg-primary text-white px-6 py-2.5 rounded-full font-bold text-xs md:text-sm hover:bg-primary/90 transition shadow-md cursor-pointer"
-                            >
-                                Clear filters
-                            </button>
-                            <button
-                                onClick={() => navigate('/create')}
-                                className="bg-background text-accent border border-border px-6 py-2.5 rounded-full font-bold text-xs md:text-sm hover:bg-white transition cursor-pointer"
-                            >
-                                Build a custom package
-                            </button>
-                        </div>
                     </div>
-                )}
 
-                {/* Packages Grid */}
-                {filteredPackages.length > 0 && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-9 mb-16">
-                        {filteredPackages.map((pkg, i) => {
-                            const inclusions = getPackageInclusions(pkg);
-                            const categoryTag = getPackageCategory(pkg);
-
-                            return (
-                                <div 
-                                    key={pkg.id || i} 
-                                    className="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-300 border border-border flex flex-col group hover:-translate-y-1.5"
-                                >
-                                    {/* Card Image with Floating Badges */}
-                                    <div 
-                                        className="relative h-64 overflow-hidden cursor-pointer bg-primary/5"
-                                        onClick={() => setActiveModalPackage(pkg)}
+                    {/* Filter bar */}
+                    <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between mb-6"
+                         style={{ paddingBottom: "var(--space-xs)" }}>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            {categories.map((cat) => {
+                                const isActive = selectedCategory === cat.id;
+                                return (
+                                    <button
+                                        key={cat.id}
+                                        type="button"
+                                        onClick={() => setSelectedCategory(cat.id)}
+                                        className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors cursor-pointer
+                                            ${isActive
+                                                ? "bg-primary text-white"
+                                                : "bg-surface text-accent border border-border hover:bg-primary/10"}`}
+                                        style={{
+                                            transitionProperty: "background-color, color",
+                                            transitionDuration: "var(--dur-short)"
+                                        }}
                                     >
-                                        <img 
-                                            src={pkg.img || samasama1} 
-                                            alt={pkg.title} 
-                                            className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" 
-                                            loading="lazy"
-                                        />
-                                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
-
-                                        {/* Category Badge */}
-                                        <div className="absolute top-3.5 left-3.5 bg-black/60 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-                                            {categoryTag}
-                                        </div>
-
-                                        {/* Price Tag */}
-                                        <div className="absolute top-3.5 right-3.5 bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-full font-bold text-primary shadow-md border border-primary/10 flex items-baseline gap-1">
-                                            <span className="text-base md:text-lg">₱{Number(pkg.price).toLocaleString()}</span>
-                                            <span className="text-[10px] font-normal text-primary-text-color/70">/ pax</span>
-                                        </div>
-
-                                        {/* Bottom Quick Look overlay on image */}
-                                        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-xs">
-                                            <span className="bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-lg">
-                                                Tap to view full itinerary
-                                            </span>
-                                            <div className="flex items-center gap-1 bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-lg text-amber-400 font-bold">
-                                                <Star size={12} fill="currentColor" />
-                                                <span>4.9</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    {/* Card Content Body */}
-                                    <div className="p-6 md:p-7 flex-1 flex flex-col justify-between">
-                                        <div>
-                                            {/* Meta details row: Duration & Group */}
-                                            <div className="flex flex-wrap items-center gap-3.5 mb-3 text-xs font-semibold text-primary">
-                                                <div className="flex items-center gap-1.5 bg-primary/10 px-2.5 py-1 rounded-lg">
-                                                    <Clock size={13} className="shrink-0" />
-                                                    <span>{pkg.duration}</span>
-                                                </div>
-                                                <div className="flex items-center gap-1.5 bg-primary/10 px-2.5 py-1 rounded-lg">
-                                                    <Users size={13} className="shrink-0" />
-                                                    <span>{pkg.group}</span>
-                                                </div>
-                                            </div>
-
-                                            {/* Title */}
-                                            <h3 
-                                                onClick={() => setActiveModalPackage(pkg)}
-                                                className="text-xl font-primary-title font-bold text-accent mb-2.5 leading-snug group-hover:text-primary transition-colors cursor-pointer"
-                                                title={pkg.title}
-                                            >
-                                                {pkg.title}
-                                            </h3>
-
-                                            {/* Description */}
-                                            <p className="text-xs sm:text-sm text-primary-text-color/75 mb-5 line-clamp-2 leading-relaxed">
-                                                {pkg.desc}
-                                            </p>
-
-                                            {/* Key Inclusions preview for ease of decision */}
-                                            <div className="space-y-1.5 mb-6 pt-4 border-t border-border/80">
-                                                <p className="text-[11px] uppercase font-bold text-primary/90 tracking-wider mb-2">Package Inclusions:</p>
-                                                {inclusions.slice(0, 3).map((item, idx) => (
-                                                    <div key={idx} className="flex items-start gap-2 text-xs text-primary-text-color/80">
-                                                        <Check size={13} className="text-primary mt-0.5 shrink-0" />
-                                                        <span className="line-clamp-1">{item}</span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-
-                                        {/* Action Bar — Quick View & Direct Book Now */}
-                                        <div className="pt-4 border-t border-border flex items-center gap-2.5">
-                                            <button 
-                                                type="button"
-                                                onClick={() => setActiveModalPackage(pkg)} 
-                                                className="flex-1 py-2.5 px-3 border border-border hover:border-primary/40 bg-background hover:bg-white text-accent font-bold rounded-full text-xs transition-colors text-center cursor-pointer"
-                                            >
-                                                Full Itinerary
-                                            </button>
-                                            
-                                            <button 
-                                                type="button"
-                                                onClick={() => handleBookNow(pkg)} 
-                                                className="flex-1 py-2.5 px-4 bg-primary hover:bg-accent text-white font-bold rounded-full text-xs shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 transform active:scale-95 cursor-pointer"
-                                            >
-                                                <span>Book Now</span>
-                                                <ArrowRight size={13} />
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
-
-                {/* "Need a Custom Itinerary?" Section */}
-                <div className="bg-accent text-white rounded-3xl p-8 sm:p-10 md:p-14 relative overflow-hidden shadow-xl mb-16">
-                    <div className="relative z-10 max-w-2xl">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-emerald-300 text-xs font-bold tracking-wider uppercase mb-3">
-                            <Compass size={13} />
-                            <span>Bespoke Journeys</span>
+                                        {cat.label}
+                                    </button>
+                                );
+                            })}
                         </div>
-                        <h2 className="text-2xl sm:text-3xl md:text-4xl font-primary-title font-bold mb-4 leading-tight">
-                            Want to curate your own wellness experience?
-                        </h2>
-                        <p className="text-xs sm:text-sm md:text-base opacity-80 leading-relaxed mb-8">
-                            Select the exact rituals you crave—combine traditional Hilot, cold waterfall swims, mountain tea rituals, and FarmKO organic meals. Our dynamic creator calculates live pricing for any group size.
-                        </p>
-                        <div className="flex flex-wrap items-center gap-4">
-                            <button
-                                onClick={() => navigate('/create')}
-                                className="bg-primary hover:bg-white hover:text-accent text-white px-7 py-3 rounded-full font-bold text-xs sm:text-sm transition-all transform hover:scale-105 shadow-lg flex items-center gap-2 cursor-pointer"
-                            >
-                                <span>Build Custom Package</span>
-                                <ArrowRight size={16} />
-                            </button>
-                            <button
-                                onClick={() => navigate('/booking')}
-                                className="bg-white/10 hover:bg-white/20 text-white border border-white/20 px-6 py-3 rounded-full font-bold text-xs sm:text-sm transition cursor-pointer"
-                            >
-                                Request Custom Group Quote
-                            </button>
-                        </div>
-                    </div>
 
-                    {/* Aesthetic background glow */}
-                    <div className="absolute -right-16 -bottom-16 w-80 h-80 rounded-full bg-primary/20 blur-3xl pointer-events-none" />
-                    <div className="absolute right-1/4 -top-16 w-60 h-60 rounded-full bg-emerald-400/10 blur-2xl pointer-events-none" />
-                </div>
-
-                {/* FAQ Accordion Section */}
-                <div className="max-w-4xl mx-auto mb-12">
-                    <div className="text-center mb-8">
-                        <h2 className="text-2xl sm:text-3xl font-primary-title text-accent mb-2">Frequently Asked Questions</h2>
-                        <p className="text-xs sm:text-sm text-primary-text-color/70">Everything you need to know about preparing and booking your Tahak experience.</p>
-                    </div>
-
-                    <div className="space-y-3">
-                        {faqs.map((faq, idx) => {
-                            const isOpen = openFaqIndex === idx;
-                            return (
-                                <div 
-                                    key={idx} 
-                                    className="bg-white rounded-2xl border border-border shadow-sm overflow-hidden transition-all"
-                                >
+                        <div className="flex items-center gap-3">
+                            {/* Search */}
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-primary/70" size={16} aria-hidden="true" />
+                                <input
+                                    type="search"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Search packages"
+                                    aria-label="Search packages"
+                                    className="pl-9 pr-8 py-2 bg-surface border border-border rounded-xl text-sm text-primary-text-color placeholder:text-primary-text-color/45"
+                                    style={{
+                                        width: "14rem",
+                                        transitionProperty: "border-color",
+                                        transitionDuration: "var(--dur-short)"
+                                    }}
+                                    onFocus={(e) => { e.currentTarget.style.borderColor = "var(--color-primary)"; }}
+                                    onBlur={(e)  => { e.currentTarget.style.borderColor = ""; }}
+                                />
+                                {searchQuery && (
                                     <button
                                         type="button"
-                                        onClick={() => toggleFaq(idx)}
-                                        className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 font-bold text-accent text-sm sm:text-base hover:bg-background/50 transition cursor-pointer"
+                                        onClick={() => setSearchQuery("")}
+                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-primary-text-color/40 hover:text-accent cursor-pointer"
+                                        aria-label="Clear search"
+                                        style={{ transitionProperty: "color", transitionDuration: "var(--dur-micro)" }}
                                     >
-                                        <span>{faq.q}</span>
-                                        <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                                            {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                        </div>
+                                        <X size={14} />
                                     </button>
-                                    {isOpen && (
-                                        <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-primary-text-color/80 leading-relaxed border-t border-border/50 animate__animated animate__fadeIn">
-                                            {faq.a}
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })}
+                                )}
+                            </div>
+
+                            {/* Sort */}
+                            <label htmlFor="package-sort" className="sr-only">Sort by</label>
+                            <div className="flex items-center gap-1.5 text-sm text-accent">
+                                <SlidersHorizontal size={14} className="text-primary" aria-hidden="true" />
+                                <select
+                                    id="package-sort"
+                                    value={sortBy}
+                                    onChange={(e) => setSortBy(e.target.value)}
+                                    className="bg-surface border border-border rounded-xl px-3 py-2 text-sm font-medium text-accent cursor-pointer"
+                                >
+                                    <option value="recommended">Featured</option>
+                                    <option value="price-asc">Price: low to high</option>
+                                    <option value="price-desc">Price: high to low</option>
+                                    <option value="duration">Duration</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
-                </div>
+
+                    {/* Results line + reset */}
+                    <div className="flex items-center justify-between mb-6"
+                         style={{ paddingBottom: "var(--space-xs)" }}>
+                        <p className="text-sm text-primary-text-color/70">
+                            {filteredPackages.length} of {packages.length} packages
+                        </p>
+                        {(searchQuery || selectedCategory !== "all" || sortBy !== "recommended") && (
+                            <button
+                                type="button"
+                                onClick={() => { setSearchQuery(""); setSelectedCategory("all"); setSortBy("recommended"); }}
+                                className="text-sm font-semibold text-primary hover:text-accent underline cursor-pointer"
+                                style={{ transitionProperty: "color", transitionDuration: "var(--dur-micro)" }}
+                            >
+                                Reset
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Empty state */}
+                    {filteredPackages.length === 0 && (
+                        <div className="bg-surface rounded-3xl p-10 text-center border border-border shadow-sm max-w-lg mx-auto"
+                             style={{ marginBottom: "var(--section-gap)" }}>
+                            <Search size={28} className="text-primary mx-auto mb-3" aria-hidden="true" />
+                            <h2 className="font-primary-title text-accent mb-2"
+                                style={{ fontSize: "var(--text-title)" }}>
+                                No matching packages
+                            </h2>
+                            <p className="text-sm text-primary-text-color/70 mb-6">
+                                Try searching for Kapwa, Ugnayan, or Sama-Sama.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => { setSearchQuery(""); setSelectedCategory("all"); }}
+                                className="bg-primary text-white px-6 py-2.5 rounded-full font-bold text-sm cursor-pointer hover:bg-accent"
+                                style={{ transitionProperty: "background-color", transitionDuration: "var(--dur-short)" }}
+                            >
+                                Show all packages
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Package index cards — the page's visual mass */}
+                    {filteredPackages.length > 0 && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8"
+                             style={{ marginBottom: "var(--section-gap)" }}>
+                            {filteredPackages.map((pkg, i) => {
+                                const imgs      = PKG_IMAGES[pkg.id] || { hero: samasama1 };
+                                const inclusions = getPackageInclusions(pkg);
+                                const category  = getPackageCategory(pkg);
+
+                                return (
+                                    <article
+                                        key={pkg.id || i}
+                                        className="bg-surface rounded-3xl overflow-hidden border border-border flex flex-col group"
+                                        style={{
+                                            boxShadow: "0 1px 2px oklch(20% 0.01 150 / 0.06)",
+                                            transitionProperty: "box-shadow, transform",
+                                            transitionDuration: "var(--dur-short)",
+                                            transitionTimingFunction: "var(--ease-out)"
+                                        }}
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.boxShadow = "0 8px 32px oklch(20% 0.01 150 / 0.14)";
+                                            e.currentTarget.style.transform = "translateY(-3px)";
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.boxShadow = "0 1px 2px oklch(20% 0.01 150 / 0.06)";
+                                            e.currentTarget.style.transform = "";
+                                        }}
+                                    >
+                                        {/* Photo — 480px, user's own image */}
+                                        <div
+                                            className="relative overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                                            style={{ height: "clamp(220px, 30vw, 480px)" }}
+                                            onClick={() => setActiveModalPackage(pkg)}
+                                            role="button"
+                                            tabIndex={0}
+                                            aria-label={`View full itinerary for ${pkg.title}`}
+                                            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveModalPackage(pkg); } }}
+                                        >
+                                            <img
+                                                src={imgs.hero}
+                                                alt={pkg.title}
+                                                loading={i === 0 ? "eager" : "lazy"}
+                                                fetchPriority={i === 0 ? "high" : "auto"}
+                                                width="800"
+                                                height="600"
+                                                className="w-full h-full object-cover"
+                                                style={{ transitionProperty: "transform", transitionDuration: "600ms" }}
+                                            />
+                                            {/* Scrim for bottom text legibility — behind-text side only */}
+                                            <div
+                                                className="absolute inset-x-0 bottom-0 pointer-events-none"
+                                                style={{
+                                                    height: "60%",
+                                                    background: "linear-gradient(to top, oklch(20% 0.015 155 / 0.75), transparent)"
+                                                }}
+                                                aria-hidden="true"
+                                            />
+                                            {/* Price — bottom left over scrim */}
+                                            <div className="absolute bottom-4 left-4 text-white">
+                                                <span className="font-primary-title"
+                                                      style={{ fontSize: "var(--text-title)", lineHeight: 1 }}>
+                                                    ₱{Number(pkg.price).toLocaleString()}
+                                                </span>
+                                                <span className="text-sm opacity-80 ml-1">/ pax</span>
+                                            </div>
+                                            {/* Category — bottom right */}
+                                            <div className="absolute bottom-4 right-4"
+                                                 style={{ fontSize: "var(--text-sm)", color: "oklch(95% 0.01 155)" }}>
+                                                {category}
+                                            </div>
+                                        </div>
+
+                                        {/* Card body */}
+                                        <div className="p-6 flex-1 flex flex-col justify-between">
+                                            <div>
+                                                {/* Meta row */}
+                                                <div className="flex flex-wrap gap-3 mb-3"
+                                                     style={{ color: "var(--color-primary)", fontSize: "var(--text-sm)" }}>
+                                                    <span className="flex items-center gap-1.5">
+                                                        <Clock size={13} aria-hidden="true" />
+                                                        {pkg.duration}
+                                                    </span>
+                                                    <span className="flex items-center gap-1.5">
+                                                        <Users size={13} aria-hidden="true" />
+                                                        {pkg.group}
+                                                    </span>
+                                                </div>
+
+                                                {/* Title */}
+                                                <h2
+                                                    className="font-primary-title text-accent cursor-pointer mb-2"
+                                                    style={{
+                                                        fontSize: "var(--text-title)",
+                                                        lineHeight: 1.2,
+                                                        textWrap: "balance",
+                                                        overflowWrap: "break-word",
+                                                        minWidth: 0,
+                                                        transitionProperty: "color",
+                                                        transitionDuration: "var(--dur-micro)"
+                                                    }}
+                                                    onClick={() => setActiveModalPackage(pkg)}
+                                                    tabIndex={0}
+                                                    onKeyDown={(e) => { if (e.key === "Enter") setActiveModalPackage(pkg); }}
+                                                    onMouseEnter={(e) => { e.currentTarget.style.color = "var(--color-primary)"; }}
+                                                    onMouseLeave={(e) => { e.currentTarget.style.color = ""; }}
+                                                >
+                                                    {pkg.title}
+                                                </h2>
+
+                                                <p className="text-primary-text-color/75 mb-4 line-clamp-2 leading-relaxed"
+                                                   style={{ fontSize: "var(--text-sm)" }}>
+                                                    {pkg.desc}
+                                                </p>
+
+                                                {/* Top 3 inclusions */}
+                                                <ul className="space-y-1.5 mb-5"
+                                                    style={{ borderTop: "1px solid var(--color-border)", paddingTop: "var(--space-md)" }}>
+                                                    {inclusions.slice(0, 3).map((item, idx) => (
+                                                        <li key={idx} className="flex items-start gap-2 text-primary-text-color/80"
+                                                            style={{ fontSize: "var(--text-sm)" }}>
+                                                            <Check size={13} className="text-primary mt-0.5 shrink-0" aria-hidden="true" />
+                                                            <span className="line-clamp-1">{item}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+
+                                            {/* Actions */}
+                                            <div className="flex gap-2.5"
+                                                 style={{ borderTop: "1px solid var(--color-border)", paddingTop: "var(--space-md)" }}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setActiveModalPackage(pkg)}
+                                                    className="flex-1 py-2.5 px-3 border border-border text-accent font-semibold rounded-full text-sm cursor-pointer"
+                                                    style={{
+                                                        transitionProperty: "background-color, border-color",
+                                                        transitionDuration: "var(--dur-short)",
+                                                        backgroundColor: "var(--color-background)"
+                                                    }}
+                                                    onMouseEnter={(e) => {
+                                                        e.currentTarget.style.backgroundColor = "var(--color-surface)";
+                                                        e.currentTarget.style.borderColor = "var(--color-primary)";
+                                                    }}
+                                                    onMouseLeave={(e) => {
+                                                        e.currentTarget.style.backgroundColor = "var(--color-background)";
+                                                        e.currentTarget.style.borderColor = "";
+                                                    }}
+                                                >
+                                                    Full itinerary
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleBookNow(pkg)}
+                                                    className="flex-1 py-2.5 px-4 bg-primary text-white font-bold rounded-full text-sm cursor-pointer flex items-center justify-center gap-1.5"
+                                                    style={{
+                                                        transitionProperty: "background-color, transform",
+                                                        transitionDuration: "var(--dur-short)"
+                                                    }}
+                                                    onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "var(--color-accent)"; }}
+                                                    onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = ""; e.currentTarget.style.transform = ""; }}
+                                                    onMouseDown={(e)  => { e.currentTarget.style.transform = "scale(0.96)"; }}
+                                                    onMouseUp={(e)    => { e.currentTarget.style.transform = ""; }}
+                                                >
+                                                    Book now
+                                                    <ArrowRight size={13} aria-hidden="true" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </article>
+                                );
+                            })}
+                        </div>
+                    )}
+                </section>
+
+                {/* ══════════════════════════════════════════════════════════
+                    SECTION 2 — Itinerary Rows
+                    Composition: Rows — a vertical run of full-width timeline
+                    rows parted by hairlines. Left-biased.
+                ══════════════════════════════════════════════════════════ */}
+                <section
+                    ref={itinRef}
+                    className={itinInView ? "animate__animated animate__fadeIn" : ""}
+                    style={{
+                        backgroundColor: "var(--color-surface)",
+                        paddingTop: "var(--section-gap-s)",
+                        paddingBottom: "var(--section-gap-s)"
+                    }}
+                    aria-label="Detailed itinerary"
+                >
+                    <div className="px-6 md:px-10"
+                         style={{ maxWidth: "var(--container)", margin: "0 auto", width: "100%" }}>
+
+                        <h2
+                            className="font-primary-title text-accent"
+                            style={{
+                                fontSize: "var(--text-section)",
+                                lineHeight: 1.1,
+                                letterSpacing: "var(--tracking-display)",
+                                textWrap: "balance",
+                                overflowWrap: "break-word",
+                                minWidth: 0,
+                                marginBottom: "var(--space-sm)"
+                            }}>
+                            What each day holds
+                        </h2>
+                        <p className="text-primary-text-color/75 leading-relaxed"
+                           style={{ fontSize: "var(--text-lead)", maxWidth: "50ch", marginBottom: "var(--space-2xl)" }}>
+                            Itineraries shaped by Mount Banahaw and the season.
+                        </p>
+
+                        {/* Rows composition — one package per pair of rows */}
+                        <div>
+                            {packages.map((pkg, pIdx) => {
+                                const itinerary = getPackageItinerary(pkg);
+                                const imgs      = PKG_IMAGES[pkg.id] || { detail: samasama2 };
+                                const isLast    = pIdx === packages.length - 1;
+
+                                return (
+                                    <div
+                                        key={pkg.id || pIdx}
+                                        style={{
+                                            borderTop: "1px solid var(--color-border)",
+                                            paddingTop: "var(--space-2xl)",
+                                            paddingBottom: isLast ? 0 : "var(--space-2xl)"
+                                        }}
+                                    >
+                                        {/* Package name + meta row */}
+                                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-8">
+                                            <div className="lg:col-span-5">
+                                                <p className="text-primary font-semibold mb-1"
+                                                   style={{ fontSize: "var(--text-sm)" }}>
+                                                    {getPackageCategory(pkg)}: ₱{Number(pkg.price).toLocaleString()} / pax
+                                                </p>
+                                                <h3
+                                                    className="font-primary-title text-accent"
+                                                    style={{
+                                                        fontSize: "clamp(1.4rem, 2vw + 0.5rem, 2.2rem)",
+                                                        lineHeight: 1.15,
+                                                        textWrap: "balance",
+                                                        overflowWrap: "break-word",
+                                                        minWidth: 0
+                                                    }}>
+                                                    {pkg.title}
+                                                </h3>
+                                                <p className="text-primary-text-color/70 mt-2 leading-relaxed"
+                                                   style={{ fontSize: "var(--text-sm)", maxWidth: "44ch" }}>
+                                                    {pkg.desc}
+                                                </p>
+                                            </div>
+                                            <div className="lg:col-span-7">
+                                                <img
+                                                    src={imgs.detail}
+                                                    alt={`${pkg.title} scene`}
+                                                    loading="lazy"
+                                                    width="800"
+                                                    height="450"
+                                                    className="w-full object-cover rounded-2xl"
+                                                    style={{
+                                                        aspectRatio: "16/9",
+                                                        imageRendering: "auto"
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* Timeline steps */}
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                            {itinerary.map((step, sIdx) => (
+                                                <div
+                                                    key={sIdx}
+                                                    className="rounded-2xl"
+                                                    style={{
+                                                        backgroundColor: "var(--color-background)",
+                                                        padding: "var(--space-lg)"
+                                                    }}
+                                                >
+                                                    <p className="text-primary font-semibold mb-1"
+                                                       style={{ fontSize: "var(--text-sm)" }}>
+                                                        {step.time}
+                                                    </p>
+                                                    <p className="font-semibold text-accent mb-2"
+                                                       style={{ fontSize: "var(--text-md)", lineHeight: 1.3 }}>
+                                                        {step.title}
+                                                    </p>
+                                                    <p className="text-primary-text-color/70 leading-relaxed"
+                                                       style={{ fontSize: "var(--text-sm)" }}>
+                                                        {step.desc}
+                                                    </p>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {/* Book this package */}
+                                        <div style={{ marginTop: "var(--space-lg)" }}>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleBookNow(pkg)}
+                                                className="bg-primary text-white font-bold rounded-full cursor-pointer inline-flex items-center gap-2"
+                                                style={{
+                                                    fontSize: "var(--text-sm)",
+                                                    padding: "var(--space-sm) var(--space-xl)",
+                                                    transitionProperty: "background-color, transform",
+                                                    transitionDuration: "var(--dur-short)"
+                                                }}
+                                                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "var(--color-accent)"; }}
+                                                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = ""; e.currentTarget.style.transform = ""; }}
+                                                onMouseDown={(e)  => { e.currentTarget.style.transform = "scale(0.96)"; }}
+                                                onMouseUp={(e)    => { e.currentTarget.style.transform = ""; }}
+                                            >
+                                                Book {pkg.title}
+                                                <ArrowRight size={14} aria-hidden="true" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </section>
+
+                {/* ══════════════════════════════════════════════════════════
+                    SECTION 3 — FAQ Rows
+                    Composition: Rows — head on left, accordion on right
+                ══════════════════════════════════════════════════════════ */}
+                <section
+                    ref={faqRef}
+                    className={faqInView ? "animate__animated animate__fadeIn" : ""}
+                    style={{
+                        backgroundColor: "var(--color-surface)",
+                        paddingTop: "var(--section-gap-s)",
+                        paddingBottom: "var(--section-gap-s)"
+                    }}
+                    aria-label="Frequently asked questions"
+                >
+                    <div className="px-6 md:px-10"
+                         style={{ maxWidth: "var(--container)", margin: "0 auto", width: "100%" }}>
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+                            {/* Head on 1–4 */}
+                            <div className="lg:col-span-4">
+                                <h2
+                                    className="font-primary-title text-accent"
+                                    style={{
+                                        fontSize: "var(--text-section)",
+                                        lineHeight: 1.1,
+                                        letterSpacing: "var(--tracking-display)",
+                                        textWrap: "balance",
+                                        overflowWrap: "break-word",
+                                        minWidth: 0,
+                                        marginBottom: "var(--space-md)"
+                                    }}>
+                                    Before you book
+                                </h2>
+                                <p className="text-primary-text-color/70 leading-relaxed"
+                                   style={{ fontSize: "var(--text-md)", maxWidth: "30ch" }}>
+                                    Answers for first-time guests.
+                                </p>
+                            </div>
+
+                            {/* Accordion on 5–12 */}
+                            <div className="lg:col-span-8">
+                                <dl className="space-y-0"
+                                    style={{ borderTop: "1px solid var(--color-border)" }}>
+                                    {faqs.map((faq, idx) => {
+                                        const isOpen = openFaqIndex === idx;
+                                        return (
+                                            <div
+                                                key={idx}
+                                                style={{ borderBottom: "1px solid var(--color-border)" }}
+                                            >
+                                                <dt>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => toggleFaq(idx)}
+                                                        aria-expanded={isOpen}
+                                                        className="w-full text-left flex items-center justify-between gap-4 cursor-pointer text-accent font-semibold"
+                                                        style={{
+                                                            fontSize: "var(--text-md)",
+                                                            padding: "var(--space-lg) 0",
+                                                            background: "none",
+                                                            border: "none",
+                                                            transitionProperty: "color",
+                                                            transitionDuration: "var(--dur-micro)"
+                                                        }}
+                                                    >
+                                                        <span>{faq.q}</span>
+                                                        <span className="shrink-0 text-primary"
+                                                              style={{
+                                                                  transitionProperty: "transform",
+                                                                  transitionDuration: "var(--dur-short)",
+                                                                  transform: isOpen ? "rotate(180deg)" : "rotate(0deg)"
+                                                              }}
+                                                              aria-hidden="true">
+                                                            <ChevronDown size={18} />
+                                                        </span>
+                                                    </button>
+                                                </dt>
+                                                {isOpen && (
+                                                    <dd className="text-primary-text-color/75 leading-relaxed"
+                                                        style={{
+                                                            fontSize: "var(--text-sm)",
+                                                            paddingBottom: "var(--space-lg)"
+                                                        }}>
+                                                        {faq.a}
+                                                    </dd>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                {/* ══════════════════════════════════════════════════════════
+                    SECTION 4 — Custom builder split
+                    Composition: Split — text left, action right
+                ══════════════════════════════════════════════════════════ */}
+                <section
+                    style={{
+                        backgroundColor: "var(--color-background)",
+                        paddingTop: "var(--section-gap-s)",
+                        paddingBottom: "var(--section-gap-s)"
+                    }}
+                    aria-label="Custom package builder"
+                >
+                    <div className="px-6 md:px-10"
+                         style={{ maxWidth: "var(--container)", margin: "0 auto", width: "100%" }}>
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+                            <div>
+                                <h2
+                                    className="font-primary-title text-accent"
+                                    style={{
+                                        fontSize: "var(--text-section)",
+                                        lineHeight: 1.1,
+                                        letterSpacing: "var(--tracking-display)",
+                                        textWrap: "balance",
+                                        overflowWrap: "break-word",
+                                        minWidth: 0,
+                                        marginBottom: "var(--space-md)"
+                                    }}>
+                                    Build your own experience
+                                </h2>
+                                <p className="text-primary-text-color/75 leading-relaxed"
+                                   style={{ fontSize: "var(--text-lead)", maxWidth: "46ch", marginBottom: "var(--space-xl)" }}>
+                                    Pick the exact rituals your group wants: Hilot, cold waterfall swims, mountain tea, and FarmKO meals. Live pricing for any group size.
+                                </p>
+                                <div className="flex flex-wrap gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate('/create')}
+                                        className="bg-primary text-white font-bold rounded-full cursor-pointer inline-flex items-center gap-2"
+                                        style={{
+                                            fontSize: "var(--text-sm)",
+                                            padding: "var(--space-sm) var(--space-xl)",
+                                            transitionProperty: "background-color, transform",
+                                            transitionDuration: "var(--dur-short)"
+                                        }}
+                                        onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "var(--color-accent)"; }}
+                                        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = ""; e.currentTarget.style.transform = ""; }}
+                                        onMouseDown={(e)  => { e.currentTarget.style.transform = "scale(0.96)"; }}
+                                        onMouseUp={(e)    => { e.currentTarget.style.transform = ""; }}
+                                    >
+                                        <Compass size={16} aria-hidden="true" />
+                                        Start building
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate('/booking')}
+                                        className="border border-border text-accent font-semibold rounded-full cursor-pointer inline-flex items-center gap-2"
+                                        style={{
+                                            fontSize: "var(--text-sm)",
+                                            padding: "var(--space-sm) var(--space-xl)",
+                                            backgroundColor: "var(--color-surface)",
+                                            transitionProperty: "border-color, background-color",
+                                            transitionDuration: "var(--dur-short)"
+                                        }}
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.borderColor = "var(--color-primary)";
+                                            e.currentTarget.style.backgroundColor = "var(--color-background)";
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.borderColor = "";
+                                            e.currentTarget.style.backgroundColor = "var(--color-surface)";
+                                        }}
+                                    >
+                                        Request a group quote
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Right: inclusions visual — a well listing the add-ons */}
+                            <div className="rounded-3xl"
+                                 style={{
+                                     backgroundColor: "var(--color-surface)",
+                                     border: "1px solid var(--color-border)",
+                                     padding: "var(--space-2xl)"
+                                 }}>
+                                <p className="font-semibold text-accent mb-4"
+                                   style={{ fontSize: "var(--text-md)" }}>
+                                    Optional enrichments on any package
+                                </p>
+                                <ul className="space-y-3">
+                                    {[
+                                        { icon: Sparkles,  text: "Baybayin Affirmation — calligraphy of your chosen word" },
+                                        { icon: TreePine,  text: "Native Tree Planting — take a seedling home" },
+                                        { icon: CalendarCheck, text: "Flexible reschedule — change your dates at no fee" }
+                                    ].map(({ icon, text }, idx) => (
+                                        <li key={idx} className="flex items-start gap-3 text-primary-text-color/80"
+                                            style={{ fontSize: "var(--text-sm)" }}>
+                                            {createElement(icon, { size: 16, className: "text-primary mt-0.5 shrink-0", "aria-hidden": true })}
+                                            {text}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
 
             </main>
 
-            {/* Quick-View / Itinerary Modal */}
-            {activeModalPackage && (
-                <div 
-                    className="fixed inset-0 z-[2000] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 animate__animated animate__fadeIn"
-                    onClick={() => setActiveModalPackage(null)}
-                >
-                    <div 
-                        className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-border relative flex flex-col"
-                        onClick={(e) => e.stopPropagation()}
+            {/* ══════════════════════════════════════════════════════════
+                MODAL — Itinerary quick-view (wiring unchanged)
+            ══════════════════════════════════════════════════════════ */}
+            {activeModalPackage && (() => {
+                const imgs      = PKG_IMAGES[activeModalPackage.id] || { hero: samasama1 };
+                const inclusions = getPackageInclusions(activeModalPackage);
+                const itinerary  = getPackageItinerary(activeModalPackage);
+                return (
+                    <div
+                        className="fixed inset-0 z-[1200] flex items-center justify-center p-3 sm:p-6 md:p-8 overflow-y-auto animate__animated animate__fadeIn"
+                        style={{ zIndex: "var(--z-modal, 1200)", backgroundColor: "oklch(20% 0.015 155 / 0.65)", backdropFilter: "blur(6px)" }}
+                        onClick={() => setActiveModalPackage(null)}
                     >
-                        {/* Modal Header Image */}
-                        <div className="relative h-56 sm:h-64 shrink-0 bg-accent overflow-hidden">
-                            <img 
-                                src={activeModalPackage.img || samasama1} 
-                                alt={activeModalPackage.title} 
-                                className="w-full h-full object-cover"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/30" />
-                            
-                            {/* Close button */}
+                        <div
+                        className="bg-surface rounded-3xl w-full max-w-5xl xl:max-w-7xl overflow-hidden flex flex-col my-auto border border-border shadow-2xl relative"
+                            style={{
+                                maxHeight: "min(92dvh, 900px)",
+                                boxShadow: "0 24px 64px oklch(20% 0.015 155 / 0.35)"
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label={`Itinerary for ${activeModalPackage.title}`}
+                        >
+                            {/* Close Button - strictly above header and visible */}
                             <button
+                                type="button"
                                 onClick={() => setActiveModalPackage(null)}
-                                className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-md transition z-10 cursor-pointer"
+                                className="absolute top-4 right-4 z-30 cursor-pointer w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-md border border-white/20 shadow-lg transition-all transform hover:scale-105 active:scale-95"
                                 aria-label="Close modal"
                             >
                                 <X size={18} />
                             </button>
 
-                            {/* Title & Price on Image */}
-                            <div className="absolute bottom-4 left-6 right-6 text-white">
-                                <span className="inline-block bg-primary text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full mb-2">
-                                    {getPackageCategory(activeModalPackage)}
-                                </span>
-                                <h3 className="text-xl sm:text-2xl md:text-3xl font-primary-title font-bold leading-tight">
-                                    {activeModalPackage.title}
-                                </h3>
-                                <div className="flex items-center gap-4 mt-2 text-xs sm:text-sm opacity-90">
-                                    <span className="flex items-center gap-1"><Clock size={14} /> {activeModalPackage.duration}</span>
-                                    <span className="flex items-center gap-1"><Users size={14} /> {activeModalPackage.group}</span>
-                                    <span className="font-bold text-emerald-300 text-base">₱{Number(activeModalPackage.price).toLocaleString()} / person</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Modal Body */}
-                        <div className="p-6 sm:p-8 space-y-6 flex-1">
-                            <div>
-                                <h4 className="text-xs uppercase font-bold text-primary tracking-wider mb-2">Retreat Overview</h4>
-                                <p className="text-sm text-primary-text-color/80 leading-relaxed">
-                                    {activeModalPackage.desc}
-                                </p>
-                            </div>
-
-                            {/* Inclusions */}
-                            <div>
-                                <h4 className="text-xs uppercase font-bold text-primary tracking-wider mb-3">What's Included</h4>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                    {getPackageInclusions(activeModalPackage).map((inc, idx) => (
-                                        <div key={idx} className="flex items-start gap-2 bg-background p-2.5 rounded-xl border border-border text-xs text-primary-text-color">
-                                            <Check size={14} className="text-primary mt-0.5 shrink-0" />
-                                            <span>{inc}</span>
+                            {/* Landscape Hero Banner with Retained Image */}
+                            <div className="relative shrink-0 w-full overflow-hidden" style={{ height: "clamp(160px, 20vw, 220px)" }}>
+                                <img
+                                    src={imgs.hero}
+                                    alt={activeModalPackage.title}
+                                    loading="lazy"
+                                    width="1200"
+                                    height="400"
+                                    className="w-full h-full object-cover"
+                                />
+                                <div
+                                    className="absolute inset-0 pointer-events-none bg-gradient-to-t from-accent/95 via-accent/60 to-black/30"
+                                    aria-hidden="true"
+                                />
+                                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7 md:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 text-white">
+                                    <div className="max-w-2xl">
+                                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                                            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/20 backdrop-blur-md border border-white/30 text-emerald-100">
+                                                {getPackageCategory(activeModalPackage)}
+                                            </span>
+                                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-black/30 backdrop-blur-md text-emerald-100 flex items-center gap-1">
+                                                <Clock size={12} aria-hidden="true" /> {activeModalPackage.duration}
+                                            </span>
+                                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-black/30 backdrop-blur-md text-emerald-100 flex items-center gap-1">
+                                                <Users size={12} aria-hidden="true" /> {activeModalPackage.group}
+                                            </span>
                                         </div>
-                                    ))}
+                                        <h3 className="font-primary-title text-2xl sm:text-3xl md:text-4xl text-white font-normal drop-shadow-md leading-tight">
+                                            {activeModalPackage.title}
+                                        </h3>
+                                    </div>
+                                    <div className="text-right shrink-0 hidden sm:block">
+                                        <p className="text-xs text-emerald-200/80">Starting rate</p>
+                                        <p className="font-primary-title text-2xl md:text-3xl text-emerald-300 font-bold">
+                                            ₱{Number(activeModalPackage.price).toLocaleString()} <span className="text-xs font-normal text-white/80">/ person</span>
+                                        </p>
+                                    </div>
                                 </div>
                             </div>
 
-                            {/* Daily Itinerary Breakdown */}
-                            <div>
-                                <h4 className="text-xs uppercase font-bold text-primary tracking-wider mb-3">Daily Breakdown & Rituals</h4>
-                                <div className="space-y-4 border-l-2 border-primary/20 pl-4 ml-2">
-                                    {getPackageItinerary(activeModalPackage).map((step, sIdx) => (
-                                        <div key={sIdx} className="relative">
-                                            <div className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-primary" />
-                                            <p className="text-xs font-bold text-primary uppercase tracking-wide">{step.time}</p>
-                                            <p className="text-sm font-bold text-accent mb-1">{step.title}</p>
-                                            <p className="text-xs text-primary-text-color/75 leading-relaxed">{step.desc}</p>
+                            {/* Scrollable Landscape Body */}
+                            <div className="min-h-0 overflow-y-auto flex-1 p-5 sm:p-7 md:p-8 space-y-6">
+                                {/* Top Info Grid: Overview & What's Included */}
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-6 border-b border-border">
+                                    <div className="lg:col-span-1">
+                                        <p className="font-semibold text-accent text-base mb-2">
+                                            Retreat Overview
+                                        </p>
+                                        <p className="text-xs sm:text-sm text-primary-text-color/75 leading-relaxed">
+                                            {activeModalPackage.desc}
+                                        </p>
+                                        <div className="mt-4 p-3 rounded-2xl bg-background border border-border flex items-start gap-2.5 text-xs text-primary-text-color/75">
+                                            <Sparkles size={14} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                                            <span>Baybayin Affirmation and Tree Planting can be added on request during booking.</span>
                                         </div>
-                                    ))}
+                                    </div>
+                                    <div className="lg:col-span-2">
+                                        <p className="font-semibold text-accent text-base mb-2.5">
+                                            What&#8217;s Included
+                                        </p>
+                                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                            {inclusions.map((inc, idx) => (
+                                                <li
+                                                    key={idx}
+                                                    className="flex items-start gap-2 text-xs sm:text-sm text-primary-text-color/80 rounded-xl bg-background p-2.5 border border-border/60"
+                                                >
+                                                    <Check size={14} className="text-primary mt-0.5 shrink-0" aria-hidden="true" />
+                                                    <span>{inc}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
                                 </div>
-                            </div>
 
-                            {/* Optional Activities Note */}
-                            <div className="p-3.5 bg-primary/5 rounded-2xl border border-primary/15 text-xs text-primary-text-color/80 flex items-center gap-3">
-                                <Sparkles size={18} className="text-primary shrink-0" />
+                                {/* Linear Days Breakdown: Left to Right */}
                                 <div>
-                                    <p className="font-bold text-accent">Optional Enrichments Available</p>
-                                    <p className="text-[11px] text-primary-text-color/70">Baybayin Affirmation & Tree Planting can be added upon request during your booking.</p>
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div>
+                                            <p className="font-semibold text-accent text-base sm:text-lg">
+                                                Daily Breakdown &amp; Rituals
+                                            </p>
+                                            <p className="text-xs text-primary-text-color/60 mt-0.5">
+                                                Chronological itinerary progression
+                                            </p>
+                                        </div>
+                                        <div className="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary/10 px-3 py-1 rounded-full">
+                                            <span>Linear flow</span>
+                                            <ArrowRight size={13} aria-hidden="true" />
+                                        </div>
+                                    </div>
+
+                                    {/* Linear Left-to-Right Days Grid */}
+                                    <div className={`grid grid-cols-1 ${itinerary.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'} gap-4 items-stretch`}>
+                                        {itinerary.map((step, sIdx) => (
+                                            <div
+                                                key={sIdx}
+                                                className="relative flex flex-col rounded-2xl border border-border bg-background/80 p-5 shadow-sm hover:shadow-md transition-shadow"
+                                            >
+                                                {/* Step progress connector */}
+                                                <div className="flex items-center justify-between pb-3 mb-3 border-b border-border/80">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white text-xs font-bold shadow-sm">
+                                                            {sIdx + 1}
+                                                        </span>
+                                                        <span className="text-xs font-bold uppercase tracking-wider text-primary">
+                                                            {step.time}
+                                                        </span>
+                                                    </div>
+                                                    {sIdx < itinerary.length - 1 && (
+                                                        <ArrowRight size={15} className="text-primary/40 hidden md:block" aria-hidden="true" />
+                                                    )}
+                                                </div>
+
+                                                {/* Day Title */}
+                                                <h5 className="font-primary-title text-sm sm:text-base font-bold text-accent mb-2 leading-snug">
+                                                    {step.title}
+                                                </h5>
+
+                                                {/* Day activities narrative */}
+                                                <p className="flex-1 text-xs text-primary-text-color/75 leading-relaxed">
+                                                    {step.desc}
+                                                </p>
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        {/* Modal Footer Actions */}
-                        <div className="p-4 sm:p-6 bg-background border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-                            <div>
-                                <p className="text-xs text-primary-text-color/60">Starting rate per person</p>
-                                <p className="text-xl font-bold text-accent">
-                                    ₱{Number(activeModalPackage.price).toLocaleString()} <span className="text-xs font-normal opacity-70">/ pax</span>
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-3 w-full sm:w-auto">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setActiveModalPackage(null);
-                                        navigate('/create');
-                                    }}
-                                    className="flex-1 sm:flex-initial px-4 py-2.5 border border-border bg-white hover:bg-background text-accent font-bold rounded-full text-xs transition cursor-pointer"
-                                >
-                                    Customize
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        const pkg = activeModalPackage;
-                                        setActiveModalPackage(null);
-                                        handleBookNow(pkg);
-                                    }}
-                                    className="flex-1 sm:flex-initial px-6 py-2.5 bg-primary hover:bg-accent text-white font-bold rounded-full text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 transform active:scale-95 cursor-pointer"
-                                >
-                                    <CalendarCheck size={16} />
-                                    <span>Proceed to Book</span>
-                                </button>
+                            {/* Modal footer actions */}
+                            <div
+                                className="shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3 p-4 sm:p-5 md:px-8 border-t border-border bg-background"
+                            >
+                                <div className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-4">
+                                    <div>
+                                        <p style={{ fontSize: "var(--text-sm)", color: "var(--color-muted)" }}>Starting at</p>
+                                        <p className="font-primary-title text-accent font-bold"
+                                           style={{ fontSize: "clamp(1.1rem, 2vw, 1.4rem)" }}>
+                                            ₱{Number(activeModalPackage.price).toLocaleString()} <span className="text-xs font-normal text-primary-text-color/70">/ person</span>
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-3 w-full sm:w-auto">
+                                    <button
+                                        type="button"
+                                        onClick={() => { setActiveModalPackage(null); navigate('/create'); }}
+                                        className="flex-1 sm:flex-initial px-5 py-2.5 rounded-full border border-border bg-surface text-accent hover:border-primary text-xs sm:text-sm font-semibold transition-all cursor-pointer"
+                                    >
+                                        Customize Itinerary
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const pkg = activeModalPackage;
+                                            setActiveModalPackage(null);
+                                            handleBookNow(pkg);
+                                        }}
+                                        className="flex-1 sm:flex-initial px-6 py-2.5 rounded-full bg-primary hover:bg-accent text-white text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer transform active:scale-95"
+                                    >
+                                        <CalendarCheck size={16} aria-hidden="true" />
+                                        <span>Proceed to Book</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
+                );
+            })()}
 
             <ContactForm />
             <Footer />

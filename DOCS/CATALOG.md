@@ -53,8 +53,8 @@ If what you need is here, use it. If it is not here, create it and then add it t
 - Reads `useScrollPosition` — switches from fully transparent to `bg-white/90 backdrop-blur-xl` at `scrollY > 50`.
 - Reads `useLocation` — applies different text colors on hero pages (`/`, `/our-story`) vs. non-hero pages.
 - Reads `useLanguage` — renders nav labels from the `t` translation object and drives the language switcher dropdown (EN / UK / FR / KO / JA with flag emoji).
-- Desktop nav: Home, Our Story, Packages, Create, Partners, FAQs.
-- Mobile: hamburger menu that slides in from the top.
+- Desktop nav: Home, Our Story dropdown, Packages, Create, FAQs. The Our Story link opens `/our-story`; its menu reveals Our Story, Our Team, and Partners on hover or keyboard focus.
+- Mobile: hamburger menu that slides in from the top; the Our Story link remains direct and a separate disclosure button opens the three destination links.
 - Sign In CTA button → links to `/access`.
 
 **Also exports:** `NavItem` (used externally if needed) with props `{ link, active, idleClass, activeClass, isScrolled, isHeroPage, label }`.  
@@ -66,7 +66,7 @@ If what you need is here, use it. If it is not here, create it and then add it t
 **File:** `src/components/Footer.jsx`  
 **Export:** default  
 **Props:** none  
-**What it does:** Four-column footer on a dark `bg-accent` background. Columns: logo + tagline, Quick Links, Support links, Contacts (email + Facebook). Copyright year is dynamic via `new Date().getFullYear()`.  
+**What it does:** Four-column footer on a dark `bg-accent` background. Columns: logo + tagline, Quick Links, Support links, Contacts (email, Facebook, and Instagram). Copyright year is dynamic via `new Date().getFullYear()`.  
 **Used on:** All tourist-facing pages. Never use inside admin pages.
 
 ---

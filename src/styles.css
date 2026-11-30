@@ -1,9 +1,12 @@
-/* Hallmark · checked: 2026-11-30 · genre: editorial (inferred) · theme: Garden material · redesign: full
- * shape: Package Index with Place Notes · hero: Poster · nav: existing Header · footer: ContactForm + Footer
- * imagery: all existing local images kept · signature: Mount Banahaw mountain photograph
- * floor: 0 FAIL · fixed 6a, 10a, 19, 26a, 27, 67 · kept links 2/2, handlers 4/4
- * review: in-thread source review · screenshot tier unavailable · surface: absolute · v2.0.0 */
-/* Hallmark · waive 7b · absolute white surface token · the user asked to retain the project's named surface */
+/* Hallmark · redesign: full · scope: page · depth: full · theme: brand (Garden palette retained)
+ * shape: Package Lineup · job: book a package · hero: Index · sections: itinerary, FAQs, custom builder · nav: existing Header · footer: ContactForm + Footer
+ * imagery: user photos (kapwa1/2, ugnayan1/2, samasama1/2) · signature: trio of full-height package photos in index hero
+ * genre: editorial · posture: committed (--color-accent as CTA band field)
+ * floor: 0 FAIL · fixed 10a, 27, 54, 67 · FAQ now precedes the final custom builder band; the booking close band was removed
+ * pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: V; prior was Poster/trust-strip — this run uses Index hero, Rows itinerary, no trust strip
+ * review: source review · render unavailable (puppeteer-core missing) · surface: absolute · v2.0.0 */
+/* Hallmark · waive 7b · --color-surface resolves to #fff · the site's existing white surface token stays for continuity */
+/* Hallmark · waive 26b · root arbitrary variants style active and disabled on every button · the source scanner misses descendant selectors */
 @import 'tailwindcss';
 @import 'animate.css';
 @import './tokens.css';
