@@ -1,6 +1,6 @@
 # TAHAK — Component, Hook & Utility Catalog
 
-**Last updated:** Oct 31, 2026  
+**Last updated:** Nov 30, 2026  
 This is the single source of truth for everything that already exists in `src/`.  
 Before writing any new hook, component, context, utility, or layout — search this file first.  
 If what you need is here, use it. If it is not here, create it and then add it to this catalog.
@@ -339,7 +339,7 @@ Supabase JavaScript client. Used for authentication (`supabase.auth.*`) and will
 ---
 
 ### `tailwindcss` — `^4.1.18` · runtime
-Utility-first CSS framework (v4). Loaded via the Vite plugin (`@tailwindcss/vite`). Design tokens are defined in `src/styles.css` under `@theme`.  
+Utility-first CSS framework (v4). Loaded via the Vite plugin (`@tailwindcss/vite`). Project colors and typography are defined in `src/styles.css`; Hallmark role aliases in `src/tokens.css` map to those same values.  
 **Do not** introduce CSS Modules, styled-components, or Emotion alongside this.
 
 ---

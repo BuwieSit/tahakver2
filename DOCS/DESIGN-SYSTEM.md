@@ -1,6 +1,6 @@
 # TAHAK — Design System
 
-**Last updated:** Oct 30, 2026  
+**Last updated:** Nov 30, 2026  
 This document is the single reference for all visual and UI decisions in TAHAK.  
 When asked to make any design change — layout, color, spacing, typography, animation, component style — read this file first and stay within these rules. Do not invent new patterns. Extend what exists.
 
@@ -37,6 +37,10 @@ All colors are defined as CSS custom properties in `src/styles.css` under `@them
 | `--color-border` | `border-border` | `#dcfce7` | Card borders, dividers, input borders |
 | `--color-primary-text-color` | `text-primary-text-color` | `#022c22` | Body copy, paragraph text |
 | `--color-surface` | `bg-surface` | `#FFFFFF` | Card surfaces, modal backgrounds, form containers |
+
+### Hallmark role aliases
+
+`src/tokens.css` maps Hallmark's paper, ink, rule, signal, focus, and font roles to the existing tourist palette and Libre Baskerville / Google Sans families. Use these aliases when a Hallmark page needs those role names; do not use them to introduce new colors or fonts. The aliases retain the values in the table above.
 
 ### Admin Palette
 

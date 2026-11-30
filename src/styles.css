@@ -1,9 +1,52 @@
-html {
-    scroll-behavior: smooth;
-}
-
+/* Hallmark · checked: 2026-11-30 · genre: editorial (inferred) · theme: Garden material · redesign: full
+ * shape: Package Index with Place Notes · hero: Poster · nav: existing Header · footer: ContactForm + Footer
+ * imagery: all existing local images kept · signature: Mount Banahaw mountain photograph
+ * floor: 0 FAIL · fixed 6a, 10a, 19, 26a, 27, 67 · kept links 2/2, handlers 4/4
+ * review: in-thread source review · screenshot tier unavailable · surface: absolute · v2.0.0 */
+/* Hallmark · waive 7b · absolute white surface token · the user asked to retain the project's named surface */
 @import 'tailwindcss';
 @import 'animate.css';
+@import './tokens.css';
+
+html {
+    scroll-behavior: smooth;
+    scrollbar-color: var(--color-primary) var(--color-background);
+}
+
+html,
+body {
+    overflow-x: clip;
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+::selection {
+    background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+    color: var(--color-primary-text-color);
+}
+
+.landing-page button:active {
+    filter: brightness(0.92);
+}
+
+.landing-page button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}
 
 
 @font-face {
@@ -35,14 +78,14 @@ body {
     padding: 0;
     border: 0;
     background-color: var(--color-surface);
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 /* SEC-04: @keyframes moved here from LoadingScreen.jsx to eliminate dangerouslySetInnerHTML */
 @keyframes loading {
-    0% { transform: translateX(-100%); width: 30%; }
-    50% { width: 60%; }
-    100% { transform: translateX(250%); width: 30%; }
+    0% { transform: translateX(-100%) scaleX(0.9); }
+    50% { transform: translateX(50%) scaleX(1.8); }
+    100% { transform: translateX(250%) scaleX(0.9); }
 }
 
 /* LoadingScreen: falling leaf animation */

@@ -1,0 +1,31 @@
+[
+  {
+    "mode": "redesign",
+    "depth": "full",
+    "scope": "page",
+    "date": "2026-11-30",
+    "theme": "Garden (deal 2/3; material only, existing palette kept)",
+    "shape": "Package Index with Place Notes",
+    "axes": "light/roman-serif/chromatic-green; existing green palette; Libre Baskerville and Google Sans",
+    "hero": "Poster",
+    "nav": "existing fixed Header",
+    "footer": "ContactForm followed by Footer",
+    "imagery": "all existing local images retained; no new photography",
+    "entry": "A booking homepage for wellness tourists exploring Mount Banahaw",
+    "fingerprint": "poster hero; trust facts; package rows; story split; impact grid; allies grid",
+    "sections": [
+      "Mountain hero",
+      "Existing trust facts",
+      "Package index",
+      "TahaK story",
+      "Impact pillars",
+      "Community allies",
+      "Booking close",
+      "Contact form",
+      "Footer"
+    ],
+    "signature": "Existing Mount Banahaw mountain photograph with TahaK wordmark",
+    "waived": ["7b"],
+    "prompt": "Redesign the TahaK LandingPage for wellness tourists; retain the existing green palette and images."
+  }
+]
