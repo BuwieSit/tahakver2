@@ -20,6 +20,11 @@ vi.mock('../assets/rocks.webp', () => ({ default: 'rocks.webp' }));
 vi.mock('../assets/fb_icon.png', () => ({ default: 'fb_icon.png' }));
 vi.mock('../assets/email_icon.png', () => ({ default: 'email_icon.png' }));
 vi.mock('../assets/ig_icon.png', () => ({ default: 'ig_icon.png' }));
+vi.mock('../assets/SDG/sdg3.webp', () => ({ default: 'sdg3.webp' }));
+vi.mock('../assets/SDG/sdg8.webp', () => ({ default: 'sdg8.webp' }));
+vi.mock('../assets/SDG/sdg11.webp', () => ({ default: 'sdg11.webp' }));
+vi.mock('../assets/LABB.jpg', () => ({ default: 'LABB.jpg' }));
+vi.mock('../assets/KALIPI.jpg', () => ({ default: 'KALIPI.jpg' }));
 
 // Silence expected console.error calls from DataContext localStorage fallback
 beforeEach(() => {

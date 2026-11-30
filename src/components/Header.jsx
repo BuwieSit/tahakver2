@@ -38,13 +38,12 @@ export default function Header() {
         : (isHeroPage ? "text-white/80 hover:text-white hover:bg-white/10" : "text-accent hover:text-primary hover:bg-primary/5");
 
     return (
-        <header className={`
-            fixed top-0 left-0 right-0 z-[1000] transition-all duration-500 ease-in-out px-6 md:px-16
-            ${isScrolled 
-                ? "py-3 bg-white/90 backdrop-blur-xl shadow-lg border-b border-primary/10" 
+        <header className={`fixed top-0 left-0 right-0 z-[1000] transition-all duration-500 ease-in-out px-6 md:px-16 w-full`}>
+            <div className={`max-w-7xl mx-auto flex items-center justify-between transition-all duration-500 ease-in-out rounded-full px-10 mt-5
+                ${isScrolled 
+                ? "py-4 bg-white/90 backdrop-blur-xl shadow-xs shadow-primary border-b border-primary/50" 
                 : "py-6 bg-transparent"}
-        `}>
-            <div className="max-w-7xl mx-auto flex items-center justify-between">
+            `}>
                 {/* Logo Section */}
                 <Link to="/" className="flex items-center gap-3 group shrink-0">
                     <div className={`relative overflow-hidden rounded-xl p-1 transition-transform group-hover:scale-110 shadow-sm ${isScrolled || !isHeroPage ? "bg-primary/20" : "bg-white/20"}`}>

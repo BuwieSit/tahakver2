@@ -249,7 +249,7 @@ Pages are not reusable components but are listed here so agents know what alread
 
 | File | Route | Key dependencies |
 |---|---|---|
-| `LandingPage.jsx` | `/`, `/landing` | `Header`, `Footer`, `ContactForm`, `useInView` |
+| `LandingPage.jsx` | `/`, `/landing` | `Header`, `Footer`, `ContactForm`, `useInView`, `useData` |
 | `Home.jsx` | `/home-classic` | `Header`, `Footer`, `ContactForm`, `useInView` |
 | `OurStory.jsx` | `/our-story` | `Header`, `Footer`, `ContactForm`, `useInView` |
 | `Packages.jsx` | `/packages` | `Header`, `Footer`, `ContactForm`, `useData`, Quick View Modal, Search/Filter Hub |

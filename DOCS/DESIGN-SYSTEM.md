@@ -88,7 +88,7 @@ Body text defaults to Google Sans via the global `body` style — you do not nee
 | Section H2 | `text-3xl md:text-4xl font-primary-title text-accent` | e.g. "What is TahaK?", "Healing Experiences" |
 | Section H2 (bold variant) | `text-2xl md:text-3xl font-bold text-accent` | Used when sans-serif bold fits better than serif |
 | Card H3 | `text-xl md:text-2xl font-bold text-accent` | Package cards, partner cards |
-| Eyebrow label | `text-xs md:text-sm font-bold uppercase tracking-widest text-primary` | Section pre-headings e.g. "Our Essence" |
+| Eyebrow label | `text-xs md:text-sm font-bold uppercase tracking-widest text-primary` | Section pre-headings — use **sparingly** (at most 1–2 per page). Only add one when the label provides context the heading cannot convey alone. Do not add an eyebrow to every section; prefer letting the heading carry the weight. |
 | Body paragraph | `text-sm md:text-base text-primary-text-color opacity-80 leading-relaxed` | Standard prose |
 | Caption / meta | `text-xs text-primary-text-color opacity-60` | Small labels, dates, stats sub-labels |
 | Stat number | `text-2xl md:text-3xl font-bold text-primary` | e.g. "1st", "100%" stat blocks |

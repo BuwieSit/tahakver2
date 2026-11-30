@@ -277,6 +277,8 @@ export default function Packages() {
                     </div>
                 </div>
 
+        
+
                 {/* Trust & Booking Assurance Strip */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-10">
                     <div className="bg-white p-3.5 md:p-4 rounded-2xl border border-border shadow-sm flex items-center gap-3">

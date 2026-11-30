@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { supabase } from "../supaBaseClient";
 import { useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Mail, Lock, User, Leaf } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, User } from "lucide-react";
 import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
+import tahak_logo from "../assets/tahak_logo.png";
 
 export default function AccessForm() {
     const [isSignUp, setIsSignUp] = useState(false);
@@ -50,9 +51,10 @@ export default function AccessForm() {
 
     return (
         <div className="mx-auto w-full max-w-md rounded-3xl border border-border bg-white p-6 text-primary-text-color shadow-sm sm:p-8 md:p-10">
+            
+
             <div className="mb-6 flex items-center justify-center gap-2 text-primary">
-                <Leaf size={18} aria-hidden="true" />
-                <span className="text-xs font-bold uppercase tracking-[0.2em]">TahaK</span>
+                <img src={tahak_logo} alt="TahaK_Logo" className="w-[80%]"/>
             </div>
             <div className="mb-7 grid grid-cols-2 rounded-2xl bg-background p-1.5" role="tablist" aria-label={isSignUp ? "Sign Up" : "Login"}>
                 <button type="button" role="tab" aria-selected={!isSignUp} onClick={() => { setIsSignUp(false); setError(""); }} className={`rounded-xl px-3 py-3 text-sm font-bold transition-all ${!isSignUp ? "bg-white text-primary shadow-sm" : "text-primary-text-color/60 hover:text-accent"}`}>
@@ -62,6 +64,7 @@ export default function AccessForm() {
                     Sign Up
                 </button>
             </div>
+
             <div id="access-form-panel" role="tabpanel" key={isSignUp ? "signup" : "login"} className="animate__animated animate__fadeInUp animate__faster motion-reduce:animate-none">
                 <h2 className="mb-7 text-center font-primary-title text-2xl text-accent md:text-3xl">{isSignUp ? "Create Account" : "Welcome Back"}</h2>
                 {error && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-center text-sm text-red-700">{error}</p>}
