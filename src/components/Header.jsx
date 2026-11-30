@@ -4,11 +4,12 @@
 /* Hallmark · waive 29 · the scrolled header already uses a frosted surface · keep the existing backdrop treatment */
 /* Hallmark · waive F24 · the scrolled header already pairs a border and shadow · preserve the established chrome */
 import logo from '../assets/tahak_logo.png';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useScrollPosition } from '../hooks/useScrollPosition';
 import { useLanguage } from '../contexts/LanguageContext';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ChevronDown, Menu, X } from 'lucide-react';
+import { supabase } from '../supaBaseClient';
 
 export default function Header() {
     const { scrollY } = useScrollPosition();
@@ -18,6 +19,41 @@ export default function Header() {
     const [isOpen, setIsOpen] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isStoryMenuOpen, setIsStoryMenuOpen] = useState(false);
+    const [user, setUser] = useState(null);
+    const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+    const userMenuRef = useRef(null);
+    const navigate = useNavigate();
+
+    // Listen for auth state changes
+    useEffect(() => {
+        supabase.auth.getUser().then(({ data: { user } }) => setUser(user ?? null));
+
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+            setUser(session?.user ?? null);
+        });
+        return () => subscription.unsubscribe();
+    }, []);
+
+    // Close user menu when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+                setIsUserMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const handleSignOut = async () => {
+        await supabase.auth.signOut();
+        setIsUserMenuOpen(false);
+        navigate('/');
+    };
+
+    const userInitial = user
+        ? (user.user_metadata?.full_name?.charAt(0) ?? user.email?.charAt(0) ?? '').toUpperCase()
+        : null;
 
     const languageCodes = {
         EN: "EN",
@@ -116,14 +152,66 @@ export default function Header() {
                         </div>
                     )}
 
-                    <Link to="/access" className="hidden sm:block">
-                        <button className={`
-                            px-6 md:px-8 py-2 md:py-2.5 rounded-full font-bold text-xs md:text-sm transition-transform duration-300 transform hover:scale-105 active:scale-95 shadow-md disabled:cursor-not-allowed disabled:opacity-55
-                            ${isScrolled || !isHeroPage ? "bg-primary text-white hover:bg-primary/90" : "bg-white text-primary hover:bg-white/90"}
-                        `}>
-                            {t.signIn}
-                        </button>
-                    </Link>
+                    {/* Auth control — desktop */}
+                    {user ? (
+                        <div className="relative hidden sm:block" ref={userMenuRef}>
+                            {/* Avatar button */}
+                            <button
+                                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                                aria-label="Open account menu"
+                                aria-expanded={isUserMenuOpen}
+                                className={`
+                                    w-10 h-10 rounded-full flex items-center justify-center
+                                    font-bold text-sm transition-all
+                                    ${isScrolled || !isHeroPage
+                                        ? 'bg-primary text-white hover:bg-accent'
+                                        : 'bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm'}
+                                `}
+                            >
+                                {userInitial}
+                            </button>
+
+                            {/* Dropdown */}
+                            {isUserMenuOpen && (
+                                <div className="absolute right-0 top-12 w-48 bg-white rounded-2xl shadow-xl border border-border p-2 z-50 animate__animated animate__fadeIn animate__faster">
+                                    <div className="px-3 py-2 mb-1 border-b border-border">
+                                        <p className="text-xs text-gray-400 truncate">{user.email}</p>
+                                    </div>
+                                    <Link
+                                        to="/profile"
+                                        onClick={() => setIsUserMenuOpen(false)}
+                                        className="flex items-center gap-2 w-full px-3 py-2.5 rounded-xl text-sm font-semibold text-accent hover:bg-background hover:text-primary transition-colors"
+                                    >
+                                        My Profile
+                                    </Link>
+                                    <Link
+                                        to="/booking"
+                                        onClick={() => setIsUserMenuOpen(false)}
+                                        className="flex items-center gap-2 w-full px-3 py-2.5 rounded-xl text-sm font-semibold text-accent hover:bg-background hover:text-primary transition-colors"
+                                    >
+                                        Book a Tour
+                                    </Link>
+                                    <button
+                                        onClick={handleSignOut}
+                                        className="flex items-center gap-2 w-full px-3 py-2.5 rounded-xl text-sm font-semibold text-red-500 hover:bg-red-50 transition-colors mt-1"
+                                    >
+                                        Sign Out
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    ) : (
+                        <Link to="/access" className="hidden sm:block">
+                            <button className={`
+                                px-6 md:px-8 py-2 md:py-2.5 rounded-full font-bold text-xs md:text-sm transition-transform duration-300 transform hover:scale-105 active:scale-95 shadow-md disabled:cursor-not-allowed disabled:opacity-55
+                                ${isScrolled || !isHeroPage
+                                    ? "bg-primary text-white hover:bg-primary/90"
+                                    : "bg-white text-primary hover:bg-white/90"}
+                            `}>
+                                {t.signIn}
+                            </button>
+                        </Link>
+                    )}
 
                     {/* Hamburger Menu Button */}
                     <button 
@@ -171,11 +259,27 @@ export default function Header() {
                             <MobileNavItem link={'/create'} onClick={() => setIsMenuOpen(false)} label={t.create} active={location.pathname === '/create'} />
                             <MobileNavItem link={'/faqs'} onClick={() => setIsMenuOpen(false)} label={t.faqs} active={location.pathname === '/faqs'} />
                             <li className="mt-4 sm:hidden">
-                                <Link to="/access" onClick={() => setIsMenuOpen(false)}>
-                                    <button className="w-full bg-primary text-white py-4 rounded-xl font-bold shadow-lg shadow-primary/20">
-                                        {t.signIn}
-                                    </button>
-                                </Link>
+                                {user ? (
+                                    <div className="space-y-2">
+                                        <Link to="/profile" onClick={() => setIsMenuOpen(false)}>
+                                            <button className="w-full bg-background border border-border text-accent py-4 rounded-xl font-bold">
+                                                My Profile
+                                            </button>
+                                        </Link>
+                                        <button
+                                            onClick={() => { handleSignOut(); setIsMenuOpen(false); }}
+                                            className="w-full bg-red-50 text-red-500 py-4 rounded-xl font-bold"
+                                        >
+                                            Sign Out
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <Link to="/access" onClick={() => setIsMenuOpen(false)}>
+                                        <button className="w-full bg-primary text-white py-4 rounded-xl font-bold shadow-lg shadow-primary/20">
+                                            {t.signIn}
+                                        </button>
+                                    </Link>
+                                )}
                             </li>
                         </ul>
                     </nav>

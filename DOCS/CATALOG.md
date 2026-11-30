@@ -63,7 +63,7 @@ If what you need is here, use it. If it is not here, create it and then add it t
 - Reads `useLanguage` — renders nav labels from the `t` translation object and drives the language switcher dropdown (EN / UK / FR / KO / JA with flag emoji).
 - Desktop nav: Home, Our Story dropdown, Packages, Create, FAQs. The Our Story link opens `/our-story`; its menu reveals Our Story, Our Team, and Partners on hover or keyboard focus.
 - Mobile: hamburger menu that slides in from the top; the Our Story link remains direct and a separate disclosure button opens the three destination links.
-- Sign In CTA button → links to `/access`.
+- Auth-aware account control: signed-out visitors see the existing Sign In CTA linking to `/access`; signed-in users see an avatar dropdown with Profile, Book a Tour, and Sign Out. The mobile menu exposes Profile and Sign Out for signed-in users. Header listens for Supabase auth changes.
 
 **Also exports:** `NavItem` (used externally if needed) with props `{ link, active, idleClass, activeClass, isScrolled, isHeroPage, label }`.  
 **Used on:** All tourist-facing pages via inclusion in each page's JSX. Never use inside admin pages.
@@ -145,8 +145,17 @@ If what you need is here, use it. If it is not here, create it and then add it t
 **File:** `src/components/MockGoogleAd.jsx`  
 **Export:** default  
 **Props:** none  
-**What it does:** Bottom-of-screen ad banner (`fixed bottom-0`, `z-[9999]`). Appears 1.5 seconds after mount with an `animate__slideInUp` animation. Has a close button (`X`). Currently displays static hardcoded ad copy for TAHAK itself — it is a placeholder for a real Google AdSense integration.  
+**What it does:** Bottom-of-screen ad banner (`fixed bottom-0`, `z-[9999]`). Appears 1.5 seconds after mount with an `animate__slideInUp` animation. Has a close button (`X`). Awards 5 seeds on ad view and 20 seeds on the Visit Site click for signed-in users, showing an optimistic `SeedToast` and replacing it with an error toast if the award write fails. Displays static hardcoded ad copy for TAHAK itself — it is a placeholder for a real Google AdSense integration.  
 **Excluded from:** All `/admin/*` routes — enforced in `main.jsx`'s root `Layout`.
+
+---
+
+### `SeedToast`
+**File:** `src/components/SeedToast.jsx`  
+**Export:** default  
+**Props:** `{ type?, amount?, label?, message?, onDismiss? }`  
+**What it does:** Non-blocking fixed notification for successful or failed seed awards. Success displays the amount, a Lucide leaf, and an action label for 2.5 seconds; errors display a message for 4 seconds. Uses the tourist emerald palette, supports the active locale, and has `pointer-events-none` so underlying UI remains usable.  
+**Used by:** `MockGoogleAd` for ad view/click awards and `Booking` after an HTTP 201 booking response.
 
 ---
 
@@ -238,6 +247,23 @@ Both arrays persist to `localStorage` (`tahak_packages`, `tahak_activities`). Ad
 | `t.partners` | `"Partners"` |
 | `t.faqs` | `"FAQs"` |
 | `t.signIn` | `"Sign In"` |
+| `t.profileUserInfo` | `"User Info"` |
+| `t.profileMemberSince` | `"Member since"` |
+| `t.profileBookedPackages` | `"Booked Package Information"` |
+| `t.profileTravelDate` | `"Travel date"` |
+| `t.profileGuest` / `t.profileGuests` | `"Guest"` / `"Guests"` |
+| `t.profileSubmitted` | `"Submitted"` |
+| `t.profileCalendarTitle` | `"Booking Calendar"` |
+| `t.profileCalendarHint` | `"Dates with bookings are highlighted."` |
+| `t.profileCalendarBooked` | `"Booked"` |
+| `t.profilePreviousMonth` / `t.profileNextMonth` | `"Previous month"` / `"Next month"` |
+| `t.profileCalendarEmpty` | `"No booking dates yet."` |
+| `t.seedToastAdViewed` | `"Ad Viewed"` |
+| `t.seedToastAdClick` | `"Ad Click"` |
+| `t.seedToastBookingReward` | `"Booking Reward"` |
+| `t.seedToastAdViewError` | `"Your seeds for viewing this ad could not be saved."` |
+| `t.seedToastAdClickError` | `"Your seeds for clicking this ad could not be saved."` |
+| `t.seedToastFailure` | `"Seeds could not be awarded. Please try again."` |
 
 When adding any new user-facing string, add the key to **all five locales** in `translations.js` before using `t.yourKey` in a component.
 
@@ -261,6 +287,11 @@ import { supabase } from '../supaBaseClient';
 
 **Environment variables:** `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `SUPABASE_URL` / `SUPABASE_ANON_KEY` (or the existing `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`). Do not use a service-role key in this endpoint.
 
+### `awardSeeds`
+**File:** `src/utils/seedHelper.js`  
+**Export:** named — `awardSeeds(userId, amount, source)`  
+**What it does:** Updates a user's `seeds` balance and adds a `seed_transactions` record. Returns `{ ok: true }` on success or `{ ok: false, error }` on validation or database failure so callers can report award problems without throwing. Booking API seed-award logic is inlined server-side to avoid importing from `src/`.
+
 ---
 
 ## Pages Reference
@@ -279,9 +310,9 @@ Pages are not reusable components but are listed here so agents know what alread
 | `Partners.jsx` | `/partners` | `Header`, `Footer` |
 | `OurTeam.jsx` | `/our-team` | `Header`, `Footer`, `useInView` |
 | `FAQs.jsx` | `/faqs` | `Header`, `Footer` |
-| `Booking.jsx` | `/booking` | `Header`, `Footer`, `ContactForm`, `useUnsavedChanges`; validates email, phone digit count, and travel date with field-level feedback; maps Supabase check constraint errors to friendly messages |
+| `Booking.jsx` | `/booking` | `Header`, `Footer`, `ContactForm`, `SeedToast`, `useLanguage`, `useUnsavedChanges`; validates email, phone digit count, and travel date with field-level feedback; maps Supabase check constraint errors to friendly messages; shows the booking reward toast after HTTP 201 |
 | `PrivacyPolicy.jsx` | `/privacy-policy` | `Header`, `Footer` |
-| `Profile.jsx` | `/profile` | `Header`, `Footer` |
+| `Profile.jsx` | `/profile` | `Header`, `Footer`, `ContactForm`, `LoadingScreen`, `useLanguage`; authenticated Supabase reads for seeds, transactions, and bookings; profile/seed summary row, transaction history beside emphasized bookings, and a month-navigable booking calendar |
 
 `LoginRegister.jsx` lives at `src/pages/LoginRegister.jsx` (route: `/access`) and renders `AccessForm` inside `MainScreen`.
 

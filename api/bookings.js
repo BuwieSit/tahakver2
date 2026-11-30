@@ -73,6 +73,42 @@ const parseBody = (body) => {
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
 };
 
+const awardSeeds = async (supabase, userId, amount, source) => {
+    if (!userId || amount <= 0) return;
+
+    try {
+        const { data: existing, error: lookupError } = await supabase
+            .from('seeds')
+            .select('total_seeds, lifetime_seeds')
+            .eq('user_id', userId)
+            .maybeSingle();
+
+        if (lookupError) throw lookupError;
+
+        const balanceResult = existing
+            ? await supabase.from('seeds').update({
+                total_seeds: existing.total_seeds + amount,
+                lifetime_seeds: existing.lifetime_seeds + amount,
+            }).eq('user_id', userId)
+            : await supabase.from('seeds').insert({
+                user_id: userId,
+                total_seeds: amount,
+                lifetime_seeds: amount,
+            });
+
+        if (balanceResult.error) throw balanceResult.error;
+
+        const { error: transactionError } = await supabase.from('seed_transactions').insert({
+            user_id: userId,
+            amount,
+            source,
+        });
+        if (transactionError) throw transactionError;
+    } catch (error) {
+        console.warn('Booking seed award failed silently:', error);
+    }
+};
+
 const getManilaDate = () => new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Manila',
     year: 'numeric',
@@ -198,6 +234,11 @@ export default async function handler(req, res) {
                 error: constraint ? databaseMessage : 'Unable to submit your booking. Please try again or reach out to our team.',
                 constraint: constraint || null,
             });
+        }
+
+        // Award 100 seeds for authenticated users who submit a booking.
+        if (userId) {
+            await awardSeeds(supabase, userId, 100, 'booking');
         }
 
         return sendJson(res, 201, { message: 'Booking request received.' });

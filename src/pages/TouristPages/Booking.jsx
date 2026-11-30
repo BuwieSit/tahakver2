@@ -6,7 +6,9 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Calendar, Users, Mail, Phone, User, CheckCircle2, ArrowLeft } from "lucide-react";
 import { useUnsavedChanges } from "../../hooks/useUnsavedChanges";
 import { useData } from "../../contexts/DataContext";
+import { useLanguage } from "../../contexts/LanguageContext";
 import { supabase } from "../../supaBaseClient";
+import SeedToast from "../../components/SeedToast";
 
 const toDateInputValue = (date) => {
     const year = date.getFullYear();
@@ -33,6 +35,7 @@ export default function Booking() {
     const navigate = useNavigate();
     const location = useLocation();
     const { packages } = useData();
+    const { t } = useLanguage();
 
     // Check for selected package passed via router state or query param
     const selectedPackage = location.state?.selectedPackage || (() => {
@@ -46,6 +49,7 @@ export default function Booking() {
     });
     const [loading, setLoading] = useState(false);
     const [submitted, setSubmitted] = useState(false);
+    const [seedToast, setSeedToast] = useState(null);
     const [error, setError] = useState("");
     const [rateLimitMinutes, setRateLimitMinutes] = useState(null);
     const [fieldErrors, setFieldErrors] = useState({});
@@ -141,6 +145,9 @@ export default function Booking() {
                 return;
             }
 
+            if (response.status === 201) {
+                setSeedToast({ type: 'success', amount: 100, label: t.seedToastBookingReward });
+            }
             setSubmitted(true);
         } catch {
             setError(BOOKING_ERROR);
@@ -149,9 +156,20 @@ export default function Booking() {
         }
     };
 
+    const seedToastElement = seedToast && (
+        <SeedToast
+            key="booking-seed"
+            type={seedToast.type}
+            amount={seedToast.amount}
+            label={seedToast.label}
+            onDismiss={() => setSeedToast(null)}
+        />
+    );
+
     if (submitted) {
         return (
             <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 md:p-10 text-center font-primary-text">
+                {seedToastElement}
                 <div className="bg-white p-8 md:p-12 rounded-3xl shadow-sm border border-border max-w-lg w-full">
                     <div className="w-16 h-16 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto mb-4">
                         <CheckCircle2 size={32} />
@@ -176,6 +194,7 @@ export default function Booking() {
     return (
         <div className="min-h-screen bg-background font-primary-text">
             <Header />
+            {seedToastElement}
             <main className="pt-28 md:pt-36 pb-16 md:pb-20 px-6 md:px-10 max-w-6xl mx-auto">
                 {(error || rateLimitMinutes) && (
                     <div role="alert" className="text-red-700 text-center mb-6 bg-red-50 border border-red-200 p-4 rounded-xl text-sm font-medium">

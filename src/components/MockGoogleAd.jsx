@@ -1,19 +1,97 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { X, ExternalLink } from 'lucide-react';
+import { supabase } from '../supaBaseClient';
+import { awardSeeds } from '../utils/seedHelper';
+import SeedToast from './SeedToast';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const MockGoogleAd = () => {
   const [isVisible, setIsVisible] = useState(false);
+  const [toast, setToast] = useState(null);
+  const nextToastId = useRef(0);
+  const { t } = useLanguage();
+  const toastCopy = useRef({
+    adViewed: t.seedToastAdViewed,
+    adViewError: t.seedToastAdViewError,
+    adClick: t.seedToastAdClick,
+    adClickError: t.seedToastAdClickError,
+  });
+
+  useEffect(() => {
+    toastCopy.current = {
+      adViewed: t.seedToastAdViewed,
+      adViewError: t.seedToastAdViewError,
+      adClick: t.seedToastAdClick,
+      adClickError: t.seedToastAdClickError,
+    };
+  }, [t.seedToastAdClick, t.seedToastAdClickError, t.seedToastAdViewError, t.seedToastAdViewed]);
+
+  const showToast = useCallback((notification) => {
+    const id = ++nextToastId.current;
+    setToast({ id, ...notification });
+    return id;
+  }, []);
+
+  const replaceToast = useCallback((previousId, notification) => {
+    if (nextToastId.current === previousId) showToast(notification);
+  }, [showToast]);
+
+  const dismissToast = useCallback((id) => {
+    if (nextToastId.current !== id) return;
+    setToast(current => current?.id === id ? null : current);
+  }, []);
 
   useEffect(() => {
     // Show ad after a short delay to mimic real loading
-    const timer = setTimeout(() => setIsVisible(true), 1500);
-    return () => clearTimeout(timer);
-  }, []);
+    let isActive = true;
+    const timer = setTimeout(() => {
+      setIsVisible(true);
+      const awardAdViewSeeds = async () => {
+        const toastId = showToast({ type: 'success', amount: 5, label: toastCopy.current.adViewed });
+        try {
+          const { data: { user } = {} } = await supabase.auth.getUser();
+          if (!user) {
+            if (isActive) dismissToast(toastId);
+            return;
+          }
 
-  if (!isVisible) return null;
+          const result = await awardSeeds(user.id, 5, 'ad_view');
+          if (isActive && !result.ok) {
+            replaceToast(toastId, { type: 'error', message: toastCopy.current.adViewError });
+          }
+        } catch {
+          if (isActive) replaceToast(toastId, { type: 'error', message: toastCopy.current.adViewError });
+        }
+      };
+      void awardAdViewSeeds();
+    }, 1500);
+    return () => {
+      isActive = false;
+      clearTimeout(timer);
+    };
+  }, [dismissToast, replaceToast, showToast]);
+
+  const handleAdClick = async () => {
+    const toastId = showToast({ type: 'success', amount: 20, label: toastCopy.current.adClick });
+    try {
+      const { data: { user } = {} } = await supabase.auth.getUser();
+      if (!user) {
+        dismissToast(toastId);
+        return;
+      }
+
+      const result = await awardSeeds(user.id, 20, 'ad_click');
+      if (!result.ok) {
+        replaceToast(toastId, { type: 'error', message: toastCopy.current.adClickError });
+      }
+    } catch {
+      replaceToast(toastId, { type: 'error', message: toastCopy.current.adClickError });
+    }
+  };
 
   return (
-    <div className="fixed bottom-0 left-0 w-full z-[9999] animate__animated animate__slideInUp">
+    <>
+    {isVisible && <div className="fixed bottom-0 left-0 w-full z-[9999] animate__animated animate__slideInUp">
       {/* Close Button */}
       <button 
         onClick={() => setIsVisible(false)}
@@ -47,7 +125,7 @@ const MockGoogleAd = () => {
 
           {/* CTA & Branding */}
           <div className="flex items-center gap-6">
-            <button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap">
+            <button onClick={handleAdClick} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap">
               Visit Site
             </button>
             <div className="hidden lg:block text-right">
@@ -57,7 +135,18 @@ const MockGoogleAd = () => {
 
         </div>
       </div>
-    </div>
+    </div>}
+    {toast && (
+      <SeedToast
+        key={toast.id}
+        type={toast.type}
+        amount={toast.amount}
+        label={toast.label}
+        message={toast.message}
+        onDismiss={() => dismissToast(toast.id)}
+      />
+    )}
+    </>
   );
 };
 
