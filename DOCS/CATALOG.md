@@ -1,4 +1,4 @@
-# TAHAK — Component, Hook & Utility Catalog
+﻿# TAHAK — Component, Hook & Utility Catalog
 
 **Last updated:** Nov 30, 2026  
 This is the single source of truth for everything that already exists in `src/`.  
@@ -283,14 +283,14 @@ import { supabase } from '../supaBaseClient';
 ### Booking Serverless API
 **File:** `api/bookings.js`  
 **Method:** `POST`  
-**What it does:** Applies a per-IP sliding-window limit of five booking submissions per ten minutes using Upstash Redis when configured, with an in-memory fallback for local development. Validates booking fields and inserts into Supabase using the anon key and, for signed-in users, a verified bearer token. Returns `429` and `Retry-After` when limited.
+**What it does:** Applies a per-IP sliding-window limit of five booking submissions per ten minutes using Upstash Redis when configured, with an in-memory fallback for local development. Validates booking fields and inserts into Supabase using the anon key and, for signed-in users, a verified bearer token. Authenticated booking requests may redeem 500 seeds for a 5% discount; the endpoint decrements the balance, records a redemption transaction and annotates the booking, then retains the +100 booking reward. Returns whether redemption succeeded with the `201` response, and returns `429` with `Retry-After` when limited.
 
 **Environment variables:** `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `SUPABASE_URL` / `SUPABASE_ANON_KEY` (or the existing `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`). Do not use a service-role key in this endpoint.
 
 ### `awardSeeds`
 **File:** `src/utils/seedHelper.js`  
 **Export:** named — `awardSeeds(userId, amount, source)`  
-**What it does:** Updates a user's `seeds` balance and adds a `seed_transactions` record. Returns `{ ok: true }` on success or `{ ok: false, error }` on validation or database failure so callers can report award problems without throwing. Booking API seed-award logic is inlined server-side to avoid importing from `src/`.
+**What it does:** Updates a user's `seeds` balance and adds a `seed_transactions` record for positive awards (`booking`, `ad_view`, `ad_click`, `referral`, `profile_complete`, or `review`). Returns `{ ok: true }` on success or `{ ok: false, error }` on validation or database failure so callers can report award problems without throwing. Booking redemption is handled separately by the serverless API and records a negative `redemption` transaction; booking API seed-award logic is inlined server-side to avoid importing from `src/`.
 
 ---
 
@@ -310,9 +310,9 @@ Pages are not reusable components but are listed here so agents know what alread
 | `Partners.jsx` | `/partners` | `Header`, `Footer` |
 | `OurTeam.jsx` | `/our-team` | `Header`, `Footer`, `useInView` |
 | `FAQs.jsx` | `/faqs` | `Header`, `Footer` |
-| `Booking.jsx` | `/booking` | `Header`, `Footer`, `ContactForm`, `SeedToast`, `useLanguage`, `useUnsavedChanges`; validates email, phone digit count, and travel date with field-level feedback; maps Supabase check constraint errors to friendly messages; shows the booking reward toast after HTTP 201 |
+| `Booking.jsx` | `/booking` | `Header`, `Footer`, `ContactForm`, `SeedToast`, `useLanguage`, `useUnsavedChanges`; validates email, phone digit count, and travel date with field-level feedback; maps Supabase check constraint errors to friendly messages; fetches authenticated seed balance, estimates 5% pricing, submits optional 500-seed redemption to the booking API and shows redemption plus booking reward notifications. Redemption UI copy is translated in all five locales. |
 | `PrivacyPolicy.jsx` | `/privacy-policy` | `Header`, `Footer` |
-| `Profile.jsx` | `/profile` | `Header`, `Footer`, `ContactForm`, `LoadingScreen`, `useLanguage`; authenticated Supabase reads for seeds, transactions, and bookings; profile/seed summary row, transaction history beside emphasized bookings, and a month-navigable booking calendar |
+| `Profile.jsx` | `/profile` | `Header`, `Footer`, `ContactForm`, `LoadingScreen`, `SeedToast`, `useLanguage`, `awardSeeds`; authenticated Supabase reads for seeds, transactions, and bookings; editable auth metadata for name, phone, city/province, and wellness interest; four-field completion progress card; one-time +50 `profile_complete` seed bonus; prominent booking panel, expanded user and seed summaries, and compact scrollable transaction history |
 
 `LoginRegister.jsx` lives at `src/pages/LoginRegister.jsx` (route: `/access`) and renders `AccessForm` inside `MainScreen`.
 
@@ -513,18 +513,16 @@ Imported globally via `src/tests/setup.js` — available in all test files witho
 
 ## Test Files — `src/tests/`
 
-All tests live in `src/tests/`. One file per subject. 180 tests total, all passing as of Oct 31, 2026.
-
 | File | Subject | Tests |
-|---|---|---|
+|---|---|---:|
 | `setup.js` | Global setup — asset mocks, localStorage clear | — |
 | `translations.test.js` | `translations` object — locale codes, keys, values | 14 |
 | `LanguageContext.test.jsx` | `LanguageProvider` + `useLanguage` | 7 |
-| `DataContext.test.jsx` | `DataProvider` + `useData` — defaults, localStorage, CRUD | 16 |
-| `Packages.test.jsx` | `Packages` page render, categories, inclusions, quick view modal, booking flow | 21 |
+| `DataContext.test.jsx` | `DataProvider` + `useData` — defaults, localStorage, Supabase refresh, CRUD | 16 |
+| `Packages.test.jsx` | `Packages` page render, search, enrichment copy, quick view, booking flow | 21 |
 | `Button.test.jsx` | `CtaButton` component | 7 |
 | `Switch.test.jsx` | `Switch` component | 8 |
-| `ContactForm.test.jsx` | `ContactForm` render + submission state machine | 7 |
+| `ContactForm.test.jsx` | `ContactForm` render and Supabase submission success/error flow | 8 |
 | `BookingValidation.test.js` | Booking `validate()` pure logic | 18 |
 | `AccessFormValidation.test.js` | AccessForm `validate()` pure logic | 14 |
 | `ManagePackages.test.js` | ManagePackages filter + CRUD pure logic | 20 |
@@ -532,3 +530,9 @@ All tests live in `src/tests/`. One file per subject. 180 tests total, all passi
 | `useScrollPosition.test.jsx` | `useScrollPosition` hook | 7 |
 | `useInView.test.jsx` | `useInView` hook | 8 |
 | `useUnsavedChanges.test.jsx` | `useUnsavedChanges` hook | 7 |
+| `Footer.test.jsx` | `Footer` component | 5 |
+| `Header.test.jsx` | Auth-aware `Header` account menu and sign-out | 7 |
+
+**Total: 193 passing tests across 16 test files.**
+
+---

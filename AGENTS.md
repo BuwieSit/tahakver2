@@ -1,4 +1,4 @@
-# TAHAK — Agent Knowledge Base
+﻿# TAHAK — Agent Knowledge Base
 
 This file is the canonical reference for any agent or developer working in this codebase.
 Read it fully before writing new code, adding files, or installing packages.
@@ -25,7 +25,7 @@ The app is deployed on Vercel with a catch-all SPA rewrite (`/*` → `/index.htm
 
 Two user roles exist:
 - **Tourist** — public-facing pages at the root routes (`/`, `/packages`, `/booking`, etc.)
-- **Admin** — internal management portal under `/admin/*`, accessed via a hardcoded credential bypass (see Security section in `SYSDESIGN/system-design.md`)
+- **Admin** — internal management portal under `/admin/*`, protected by Supabase Auth and the `user_roles` table through `ProtectedRoute`
 
 ---
 
@@ -72,7 +72,7 @@ It handles both in-app navigation (via React Router's `useBlocker`) and browser 
 | The packages array or activities array             | `useData()` from DataContext | `src/contexts/DataContext.jsx`        |
 | Current language, setter, or translation strings  | `useLanguage()` from LanguageContext | `src/contexts/LanguageContext.jsx` |
 
-`DataContext` stores `packages` and `activities`. Both are persisted to `localStorage` under the keys
+`DataContext` stores `packages` and `activities`, synchronously hydrates its cache/defaults, then refreshes active rows from Supabase on mount. Admin CRUD writes directly to Supabase and synchronizes the context. Both arrays remain cached in `localStorage` under the keys
 `tahak_packages` and `tahak_activities`. Do not introduce a second localStorage key for the same data.
 
 `LanguageContext` exposes `{ language, setLanguage, t }`. `t` is a memoized object of translated strings for the
@@ -266,26 +266,26 @@ npm run test:ui       # opens browser UI at localhost
 
 ### Test files
 
+All tests live in `src/tests/`. Vitest currently reports 193 passing tests across 16 test files (setup.js is not a test file).
+
 | File | What it covers | Tests |
-|---|---|---|
-| `translations.test.js` | All 5 locale codes, every required key, EN=UK parity, correct values | 14 |
+|---|---|---:|
+| `translations.test.js` | All 5 locale codes, required keys, EN=UK parity, correct values | 14 |
 | `LanguageContext.test.jsx` | Default language, translation lookup, `setLanguage` switching, memoization | 7 |
-| `DataContext.test.jsx` | Default data, localStorage read/write/hydration, invalid JSON fallback, CRUD via setters, `useData` guard | 16 |
+| `DataContext.test.jsx` | Default data, localStorage, Supabase refresh, CRUD setters, `useData` guard | 16 |
 | `Button.test.jsx` | `CtaButton` render, className merge, onClick, no-onClick safety | 7 |
 | `Switch.test.jsx` | Button labels, values, static active styling, dead `onActive` prop | 8 |
-| `ContactForm.test.jsx` | Initial render, submit → "Sending...", 1500ms timeout → success, form hidden after submit | 7 |
-| `BookingValidation.test.js` | `validate()` logic: fullName, email, phone, date — all valid/invalid cases, priority order | 18 |
-| `AccessFormValidation.test.js` | `validate()` logic: sign-in / sign-up modes, all error strings, admin credentials pass validation | 14 |
-| `ManagePackages.test.js` | Filter by title/desc/duration, price formatting, add/update/delete CRUD logic | 20 |
-| `ManageActivities.test.js` | Filter by name/category, `parseInt` price parsing, add/update/delete CRUD logic, all 5 categories | 26 |
-| `Packages.test.jsx` | `Packages` page render, categories, inclusions, quick view modal, booking flow | 21 |
-| `useScrollPosition.test.jsx` | Initial state, scroll event updates `scrollX`/`scrollY`, listener add/remove on mount/unmount | 7 |
-| `useInView.test.jsx` | Initial state, `isIntersecting` true/false, one-shot latch, options forwarding, no observe before ref attaches | 8 |
-| `useUnsavedChanges.test.jsx` | `beforeunload` add/remove, `preventDefault` when dirty, suppressed when `isSubmitting`, `returnValue` set | 7 |
-| `Footer.test.jsx` | Initial render, Quick Links/Support sections, email, Facebook, and Instagram social links | 5 |
-
-**Total: 185 tests across 15 files. All passing.**
-
+| `ContactForm.test.jsx` | Initial render, pending submission, Supabase success/error handling | 8 |
+| `BookingValidation.test.js` | Booking validation: fullName, email, phone, date — valid/invalid cases and priority | 18 |
+| `AccessFormValidation.test.js` | AccessForm sign-in/sign-up validation and error strings | 14 |
+| `ManagePackages.test.js` | Filter, price formatting, add/update/delete CRUD logic | 20 |
+| `ManageActivities.test.js` | Filter, price parsing, CRUD logic, activity categories | 26 |
+| `Packages.test.jsx` | Packages UI, search, enrichment copy, quick view, booking flow | 21 |
+| `useScrollPosition.test.jsx` | Initial state, scroll updates, listener lifecycle | 7 |
+| `useInView.test.jsx` | Intersection state, one-shot latch, observer options and lifecycle | 8 |
+| `useUnsavedChanges.test.jsx` | `beforeunload`, dirty state, submit suppression | 7 |
+| `Footer.test.jsx` | Footer sections and social links | 5 |
+| `Header.test.jsx` | Auth-aware account menu, avatar, mobile menu, sign out | 7 |
 ### Conventions for new tests
 
 - **Pure logic** (validation functions, filter functions, CRUD helpers): extract to a plain `.test.js` file and test without React. See `BookingValidation.test.js` and `ManagePackages.test.js`.
@@ -410,7 +410,7 @@ Contains the full team composition, academic disciplines, individual role descri
 
 ### System Design — [`SYSDESIGN/system-design.md`](./SYSDESIGN/system-design.md)
 
-Full architectural reference: component tree, data flow, auth design, admin bypass mechanism, Supabase schema, and known issues.
+Full architectural reference: component tree, Supabase data flows, role-based auth, schema, and known issues.
 
 **Read this file when:**
 - Making architectural or routing decisions
@@ -437,22 +437,27 @@ Security audit report covering 15 findings across severity levels, remediation p
 | `src/main.jsx`                        | Entry point — router, context wrapping, layout shell |
 | `src/supaBaseClient.js`               | Supabase singleton — import this for all DB/auth     |
 | `src/styles.css`                      | Global styles, design tokens, font declarations      |
-| `src/contexts/DataContext.jsx`        | Global packages + activities state (localStorage)    |
+| `src/contexts/DataContext.jsx`        | Global packages + activities with Supabase hydration and localStorage cache |
 | `src/contexts/LanguageContext.jsx`    | Global language state + `t` translation object       |
 | `src/contexts/translations.js`       | All translated UI strings for EN/UK/FR/KO/JA         |
 | `src/layouts/AdminLayout.jsx`         | Admin sidebar, top header, notifications panel       |
 | `src/layouts/MainScreen.jsx`          | Full-screen wrapper for the auth page                |
 | `src/components/AccessForm.jsx`       | Login + register form with Supabase auth             |
+| `src/components/ProtectedRoute.jsx`   | Supabase session and `user_roles` route authorization |
+| `src/components/SeedToast.jsx`        | Seed award and error notifications                  |
+| `src/utils/seedHelper.js`             | Seed balance awards and transaction logging         |
 | `src/components/SupportChatbot.jsx`   | Floating chatbot with keyword knowledge base         |
 | `src/hooks/useUnsavedChanges.jsx`     | Form navigation guard (blocker + beforeunload)       |
 | `src/hooks/useScrollPosition.jsx`     | Scroll Y tracker used by Header for sticky behavior  |
 | `src/hooks/useInView.jsx`             | Viewport intersection observer for scroll animations |
 | `SYSDESIGN/system-design.md`         | Full system design document with architecture diagrams, data flow, and known issues |
 | `SECURITY.md`                        | Security audit report — 15 findings, remediation priority order, and fix changelog  |
+| `supabase/schema.sql`                | Core tables, booking constraints, and RLS policies |
+| `supabase/seed_system_schema.sql`    | Seed balance/transaction tables and RLS policies |
 | `TOUR_PACKAGES.md`                   | Canonical tour package itineraries — Kapwa (3D2N), Ugnayan (2D1N), Sama-Sama (Day Tour) with full activity breakdowns and optional add-ons |
 | `TAHAK_TEAM.md`                      | Team profiles, academic disciplines, mentor info, social mission, SDG targets, and revenue model |
 | `src/tests/setup.js`                 | Vitest global setup — asset mocks, localStorage clear |
-| `src/tests/`                         | All test files — 159 tests across 13 files |
+| `src/tests/`                         | All test files — 193 tests across 16 files |
 | `DOCS/CATALOG.md`                    | **Read first** — complete inventory of every hook, component, layout, context, and utility |
 | `DOCS/DESIGN-SYSTEM.md`              | **Read for any design change** — colors, typography, spacing, components, animations        |
 | `DOCS/`                              | Change log folder — every work session produces one numbered `.md` file here               |

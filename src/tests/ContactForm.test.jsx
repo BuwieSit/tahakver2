@@ -1,9 +1,23 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { supabase } from '../supaBaseClient';
 import ContactForm from '../components/ContactForm';
 
+const { mockInsert } = vi.hoisted(() => ({ mockInsert: vi.fn() }));
+
+vi.mock('../supaBaseClient', () => ({
+  supabase: {
+    from: vi.fn(() => ({ insert: mockInsert })),
+  },
+}));
+
 describe('ContactForm', () => {
+  beforeEach(() => {
+    mockInsert.mockReset();
+    mockInsert.mockResolvedValue({ error: null });
+    vi.mocked(supabase.from).mockClear();
+  });
+
   describe('initial render', () => {
     it('renders the heading "Have other inquiries?"', () => {
       render(<ContactForm />);
@@ -29,46 +43,42 @@ describe('ContactForm', () => {
   });
 
   describe('submission flow', () => {
-    // These tests use fireEvent to submit the form (bypasses HTML5 required validation
-    // in jsdom) so we can control the fake timer without userEvent interaction delays.
-
-    it('shows "Sending..." on the button immediately after submit', () => {
-      vi.useFakeTimers();
+    it('shows "Sending..." on the button while the insert is pending', () => {
+      mockInsert.mockReturnValueOnce(new Promise(() => {}));
       render(<ContactForm />);
 
-      const form = screen.getByPlaceholderText('Your Name').closest('form');
-      act(() => { fireEvent.submit(form); });
+      fireEvent.submit(screen.getByPlaceholderText('Your Name').closest('form'));
 
-      expect(screen.getByRole('button', { name: /sending/i })).toBeInTheDocument();
-
-      vi.runAllTimers();
-      vi.useRealTimers();
+      expect(screen.getByRole('button', { name: /sending/i })).toBeDisabled();
     });
 
-    it('shows success message after the 1500ms timeout', () => {
-      vi.useFakeTimers();
+    it('shows success after the Supabase insert succeeds', async () => {
+      mockInsert.mockResolvedValueOnce({ error: null });
       render(<ContactForm />);
 
-      const form = screen.getByPlaceholderText('Your Name').closest('form');
-      act(() => { fireEvent.submit(form); });
-      act(() => { vi.advanceTimersByTime(1500); });
+      fireEvent.submit(screen.getByPlaceholderText('Your Name').closest('form'));
 
-      expect(screen.getByText(/message sent successfully/i)).toBeInTheDocument();
-
-      vi.useRealTimers();
+      await waitFor(() => expect(screen.getByText(/message sent successfully/i)).toBeInTheDocument());
+      expect(supabase.from).toHaveBeenCalledWith('contact_messages');
     });
 
-    it('hides the form after submission success', () => {
-      vi.useFakeTimers();
+    it('hides the form after submission succeeds', async () => {
+      mockInsert.mockResolvedValueOnce({ error: null });
       render(<ContactForm />);
 
-      const form = screen.getByPlaceholderText('Your Name').closest('form');
-      act(() => { fireEvent.submit(form); });
-      act(() => { vi.advanceTimersByTime(1500); });
+      fireEvent.submit(screen.getByPlaceholderText('Your Name').closest('form'));
 
-      expect(screen.queryByPlaceholderText('Your Name')).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByPlaceholderText('Your Name')).not.toBeInTheDocument());
+    });
 
-      vi.useRealTimers();
+    it('shows an error and keeps the form visible when the insert fails', async () => {
+      mockInsert.mockResolvedValueOnce({ error: { message: 'DB error' } });
+      render(<ContactForm />);
+
+      fireEvent.submit(screen.getByPlaceholderText('Your Name').closest('form'));
+
+      await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+      expect(screen.getByPlaceholderText('Your Name')).toBeInTheDocument();
     });
   });
 });

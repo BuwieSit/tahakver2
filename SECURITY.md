@@ -1,4 +1,4 @@
-# TAHAK — Security Audit Report
+﻿# TAHAK — Security Audit Report
 
 **Date:** Oct 30, 2026  
 **Auditor:** System Administrator / Kiro  
@@ -30,8 +30,8 @@
 | SEC-04 | 🟠 HIGH | `dangerouslySetInnerHTML` used to inject a style block | `src/components/LoadingScreen.jsx` | ✅ Resolved |
 | SEC-05 | 🟠 HIGH | 15 npm dependency vulnerabilities (11 high) | `package.json` | ✅ Resolved |
 | SEC-06 | 🟠 HIGH | All data mutations are localStorage-only; data is fully client-controlled | `src/contexts/DataContext.jsx` | ✅ Resolved |
-| SEC-07 | 🟡 MEDIUM | No server-side input validation on any form | `AccessForm.jsx`, `Booking.jsx` | 🔄 Pending Supabase |
-| SEC-08 | 🟡 MEDIUM | Supabase anon key is public; RLS status unverified | `src/supaBaseClient.js` | 🔄 Pending Supabase |
+| SEC-07 | 🟡 MEDIUM | Booking input validation | `api/bookings.js`, `supabase/schema.sql` | ✅ Resolved — Dec 1, 2026 |
+| SEC-08 | 🟡 MEDIUM | Supabase anon key is public; database access is governed by RLS | `supabase/schema.sql`, `supabase/seed_system_schema.sql` | ✅ Resolved — Dec 1, 2026 |
 | SEC-09 | 🟡 MEDIUM | Booking and contact forms silently discard all submissions | `Booking.jsx`, `ContactForm.jsx` | ✅ Resolved |
 | SEC-10 | 🟡 MEDIUM | Price stored as locale-formatted string, not a number | `DataContext.jsx`, `ManagePackages.jsx` | ✅ Resolved |
 | SEC-11 | 🟡 MEDIUM | Weak email validation (`includes("@")` only) | `src/components/AccessForm.jsx` | ✅ Resolved |
@@ -298,57 +298,27 @@ A package the admin creates or edits exists only in that admin's browser. Every 
 
 ---
 
-### SEC-07 — 🟡 MEDIUM: No Server-Side Input Validation on Any Form
+### SEC-07 — 🟡 MEDIUM: Booking Input Validation
 
-**Files:** `src/components/AccessForm.jsx` lines 20–24, `src/pages/TouristPages/Booking.jsx` lines 23–27  
-**Status:** ⚠️ Open
+**Files:** `api/bookings.js`, `supabase/schema.sql`
+**Status:** ✅ Resolved — Dec 1, 2026
 
-**What it is:**  
-Every form in the app validates only in the browser. The `validate()` functions can be bypassed entirely by making a direct API call to Supabase's REST endpoint, or by disabling JavaScript, or by modifying the running code in DevTools before submission. There is no server-side schema enforcement, no database column constraints beyond what Supabase applies by default, and no input sanitization for special characters.
+**Fix applied:** `api/bookings.js` validates booking input before database writes: full name length, email format and length, phone format with 10–15 digits, a valid travel date from 3 days through 1 year from the current Manila date, guest count from 1–30, package ID, and a 10,000-character maximum for requests. The API applies an Upstash Redis sliding-window limit of five submissions per ten minutes when configured, with an in-memory local-development fallback. PostgreSQL `CHECK` constraints in the schema also validate booking fields, guest counts, statuses, and references.
 
-The booking form accepts:
-- `fullName` — any string, including `<script>alert(1)</script>` or SQL metacharacters
-- `phone` — any string ≥ 7 characters (e.g. `1111111`)
-- `requests` — unlimited free-text with no sanitization
-
-**Impact:** Malformed or malicious data inserted into the database once forms are wired to Supabase (SEC-09 fix). XSS stored in the database if user-submitted data is later rendered without escaping.
-
-**Fix:**
-1. Add Supabase table column constraints: NOT NULL, length limits (`CHECK (char_length(full_name) >= 2)`), regex constraints for phone and email.
-2. Use a Supabase Edge Function or database trigger to validate business rules server-side before insert.
-3. When rendering user-submitted data (e.g. displaying a booking's `requests` field in the admin panel), always use React's default text rendering (not `dangerouslySetInnerHTML`) so React escapes it automatically.
+**Remaining note:** Browser validation improves feedback but is not the security boundary. User-submitted text is rendered through React's normal escaping behavior.
 
 ---
 
-### SEC-08 — 🟡 MEDIUM: Supabase Anon Key Is Public; RLS Status Unverified
+### SEC-08 — 🟡 MEDIUM: Supabase Anon Key Is Public; RLS Controls Database Access
 
-**File:** `src/supaBaseClient.js`, lines 3–4  
-**Status:** ⚠️ Open
+**Files:** `src/supaBaseClient.js`, `supabase/schema.sql`, `supabase/seed_system_schema.sql`
+**Status:** ✅ Resolved — Dec 1, 2026
 
-**What it is:**  
-The Supabase anon key is intentionally exposed in the client bundle via the `VITE_` prefix convention. This is unavoidable for a Supabase-backed SPA and is expected by design. However, the anon key allows anyone to make direct HTTP requests to your Supabase project's REST API — completely bypassing the React application:
+**Fix applied:** The anon key is intentionally available to the browser client. RLS is enabled and explicit policies are defined in the project SQL: `user_roles`, `packages`, `activities`, `bookings`, and `contact_messages` in `supabase/schema.sql`; `seeds` and `seed_transactions` in `supabase/seed_system_schema.sql`. Policies restrict user reads and writes to their own records where applicable, allow public reads and submissions where intended, and use `public.is_admin()` for admin-protected data operations. The client and booking serverless endpoint use the anon key; no service-role key is exposed in client code.
 
-```bash
-curl https://your-project.supabase.co/rest/v1/packages \
-  -H "apikey: YOUR_ANON_KEY" \
-  -H "Authorization: Bearer YOUR_ANON_KEY"
-```
-
-Whether this is dangerous depends entirely on whether Row Level Security (RLS) is enabled and configured correctly on every table. If RLS is disabled (which is the Supabase default for newly created tables in some configurations), the above command returns all rows from the `packages` table — or allows INSERT/UPDATE/DELETE — with no authentication whatsoever.
-
-**Impact:** Direct database read/write access by any anonymous internet user if RLS is not enabled. Severity is currently unknown because RLS configuration is in the Supabase dashboard and not visible in this codebase.
-
-**Fix:**
-1. In the Supabase dashboard → Table Editor → each table → RLS: ensure RLS is **enabled**.
-2. Define explicit policies. Minimum recommended set:
-   - `packages` / `activities`: allow `SELECT` for anonymous (`anon`) role; allow INSERT/UPDATE/DELETE only for authenticated users with `role = 'admin'`.
-   - `bookings` (when created): allow INSERT for authenticated users (their own row); allow SELECT/UPDATE for admin only.
-   - `contact_messages` (when created): allow INSERT for anonymous; SELECT for admin only.
-3. Never use the Supabase **service-role key** anywhere in this React app. It bypasses all RLS. Keep it only in Edge Functions or server-side code.
-4. Rotate the anon key in the Supabase dashboard if a production build has already been deployed and the key is considered compromised.
+**Operational note:** Apply both SQL schema files to the Supabase project and keep their policies aligned with later table changes. The anon key is public by design; RLS policies are the authorization boundary.
 
 ---
-
 ### SEC-09 — 🟡 MEDIUM: Booking and Contact Forms Silently Discard All Submissions
 
 **Files:** `src/pages/TouristPages/Booking.jsx` lines 37–41, `src/components/ContactForm.jsx` lines 7–13  
@@ -581,11 +551,9 @@ Address findings in this order before any production deployment:
 4. **SEC-03** — Fix logout to call `supabase.auth.signOut()`
 5. **SEC-04** — Move `@keyframes` to `styles.css`, remove `dangerouslySetInnerHTML`
 6. **SEC-06** — Migrate packages/activities data to Supabase tables
-7. **SEC-08** — Enable RLS on all Supabase tables; verify policies
 8. **SEC-09** — Wire booking and contact forms to Supabase
 
 ### Phase 3 — Production hardening
-9. **SEC-07** — Add server-side validation constraints in Supabase
 10. **SEC-10** — Fix price storage to be numeric
 11. **SEC-11** — Strengthen email validation regex
 12. **SEC-12** — Add HTTP security headers to `vercel.json`
@@ -603,5 +571,6 @@ Address findings in this order before any production deployment:
 |---|---|---|
 | Oct 30, 2026 | Initial audit completed | SEC-01 through SEC-15 identified |
 | Dec 1, 2026 | Persisted package and activity admin CRUD to Supabase | SEC-06 |
+| Dec 1, 2026 | Added server-side booking validation and documented RLS policies for application and seed tables | SEC-07, SEC-08 |
 
 *When a finding is fixed, add a row here and update the finding's status to ✅ Resolved.*

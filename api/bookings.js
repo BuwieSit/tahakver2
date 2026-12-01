@@ -208,11 +208,13 @@ export default async function handler(req, res) {
         }
 
         const packageId = booking.packageId == null ? null : Number(booking.packageId);
+        const redeemSeeds = Boolean(booking.redeemSeeds);
         if (packageId !== null && !Number.isSafeInteger(packageId)) {
             return sendJson(res, 400, { error: 'The selected package is invalid.' });
         }
 
-        const { error: insertError } = await supabase.from('bookings').insert({
+        const baseRequests = booking.requests?.trim() || '';
+        const { data: createdBooking, error: insertError } = await supabase.from('bookings').insert({
             user_id: userId,
             full_name: booking.fullName.trim(),
             email: booking.email.trim(),
@@ -221,9 +223,9 @@ export default async function handler(req, res) {
             guests_count: Number.parseInt(booking.guests, 10) || 2,
             package_id: packageId,
             custom_activities: booking.customActivities || null,
-            requests: booking.requests?.trim() || null,
+            requests: baseRequests || null,
             status: 'Pending',
-        });
+        }).select('id').single();
 
         if (insertError) {
             console.error('Failed to insert booking:', insertError);
@@ -236,12 +238,59 @@ export default async function handler(req, res) {
             });
         }
 
+        let redeemedSeeds = false;
+        if (userId && redeemSeeds) {
+            const { data: seedRow, error: seedError } = await supabase
+                .from('seeds')
+                .select('total_seeds')
+                .eq('user_id', userId)
+                .maybeSingle();
+
+            if (seedError) {
+                console.error('Could not check booking seed balance:', seedError);
+            } else if (seedRow && Number(seedRow.total_seeds) >= 500) {
+                const { data: updatedSeed, error: balanceError } = await supabase
+                    .from('seeds')
+                    .update({ total_seeds: Number(seedRow.total_seeds) - 500 })
+                    .eq('user_id', userId)
+                    .eq('total_seeds', seedRow.total_seeds)
+                    .select('total_seeds')
+                    .maybeSingle();
+
+                if (balanceError) {
+                    console.error('Could not redeem booking seeds:', balanceError);
+                } else if (updatedSeed) {
+                    const { error: redemptionError } = await supabase.from('seed_transactions').insert({
+                        user_id: userId,
+                        amount: -500,
+                        source: 'redemption',
+                    });
+
+                    if (redemptionError) {
+                        console.error('Could not record seed redemption:', redemptionError);
+                        const { error: refundError } = await supabase.from('seeds')
+                            .update({ total_seeds: Number(seedRow.total_seeds) })
+                            .eq('user_id', userId)
+                            .eq('total_seeds', updatedSeed.total_seeds);
+                        if (refundError) console.error('Could not restore seeds after failed redemption:', refundError);
+                    } else {
+                        const redemptionNote = '[🌱 500 Seeds Redeemed: 5% Discount Applied]';
+                        const { error: noteError } = await supabase.from('bookings')
+                            .update({ requests: [baseRequests, redemptionNote].filter(Boolean).join('\n') })
+                            .eq('id', createdBooking.id);
+                        if (noteError) console.error('Could not add redemption note to booking:', noteError);
+                        redeemedSeeds = true;
+                    }
+                }
+            }
+        }
+
         // Award 100 seeds for authenticated users who submit a booking.
         if (userId) {
             await awardSeeds(supabase, userId, 100, 'booking');
         }
 
-        return sendJson(res, 201, { message: 'Booking request received.' });
+        return sendJson(res, 201, { message: 'Booking request received.', redeemedSeeds });
     } catch (error) {
         console.error('Booking submission failed:', error);
         return sendJson(res, 502, { error: 'Unable to submit your booking. Please try again or reach out to our team.' });

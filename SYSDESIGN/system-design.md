@@ -1,4 +1,4 @@
-# TAHAK — System Design Document
+﻿# TAHAK — System Design Document
 
 **Version:** 1.0  
 **Date:** October 30, 2026  
@@ -15,21 +15,23 @@ TAHAK is a single-page application (SPA) built for a wellness-focused tour opera
 
 ## 2. Technology Stack
 
-| Layer              | Technology                          | Version   |
-|--------------------|-------------------------------------|-----------|
-| Frontend Framework | React                               | ^19.2.0   |
-| Build Tool         | Vite                                | ^7.3.1    |
-| Styling            | Tailwind CSS (via Vite plugin)      | ^4.1.18   |
-| Routing            | React Router DOM                    | ^7.13.0   |
-| Backend / Auth     | Supabase (`@supabase/supabase-js`)  | ^2.100.0  |
-| Charts             | Recharts                            | ^3.8.1    |
-| Icons              | Lucide React                        | ^1.7.0    |
-| Animations         | Animate.css                         | ^4.1.1    |
-| Deployment         | Vercel                              | —         |
-| Linting            | ESLint (react-hooks, react-refresh) | ^9.39.1   |
+| Layer | Technology | Version / Notes |
+|---|---|---|
+| Frontend Framework | React | ^19.2.0 |
+| Build Tool | Vite | ^7.3.1 |
+| Styling | Tailwind CSS (via Vite plugin) | ^4.1.18 |
+| Routing | React Router DOM | ^7.13.0 |
+| Backend / Auth / Database | Supabase (`@supabase/supabase-js`) | ^2.100.0 |
+| Serverless API | Vercel Serverless Functions (`api/bookings.js`) | Booking validation, persistence, and seed operations |
+| Rate limiting | `@upstash/ratelimit`, `@upstash/redis` | Sliding-window limiter; local in-memory fallback |
+| Tests | Vitest + Testing Library | `npm test` runs the full suite |
+| Charts | Recharts | ^3.8.1 |
+| Icons | Lucide React | ^1.7.0 |
+| Animations | Animate.css | ^4.1.1 |
+| Deployment | Vercel | Static SPA and serverless API |
+| Linting | ESLint (react-hooks, react-refresh) | ^9.39.1 |
 
 ---
-
 ## 3. Architecture
 
 ### 3.1 High-Level Architecture
@@ -79,31 +81,32 @@ TAHAK is a single-page application (SPA) built for a wellness-focused tour opera
 
 All routes live under a single root path (`/`) handled by the `Layout` component.
 
-```
-/                     → Home (Tourist landing page)
+```text
+/                     → LandingPage
+/landing              → LandingPage
+/home-classic         → Home
 /our-story            → OurStory
-/packages             → Packages (experience catalog)
-/create               → Create (custom itinerary builder)
+/packages             → Packages
+/create               → Create
 /partners             → Partners
 /faqs                 → FAQs
-/booking              → Booking (quote request form)
+/booking              → Booking → POST /api/bookings
 /privacy-policy       → PrivacyPolicy
-/profile              → Profile (authenticated user)
-/access               → LoginRegister (auth page)
+/profile              → Profile (authenticated user; redirects to /access when signed out)
+/access               → LoginRegister
 
-/admin                → AdminLayout (wrapper)
-  /admin/             → Dashboard (analytics overview)
+/admin                → AdminLayout, protected by <ProtectedRoute requiredRole="admin">
+  /admin/             → Dashboard
   /admin/packages     → ManagePackages
   /admin/activities   → ManageActivities
-  /admin/bookings     → (Coming Soon placeholder)
-  /admin/users        → (Coming Soon placeholder)
-  /admin/settings     → (Coming Soon placeholder)
+  /admin/bookings     → BookingDesk
+  /admin/users        → placeholder
+  /admin/settings     → placeholder
 ```
 
-Admin routes are wrapped in a dedicated `<AdminLayout>` and are excluded from the `MockGoogleAd` and `SupportChatbot` overlays.
+`ProtectedRoute` checks the Supabase session and the authoritative `user_roles` table for the required role. Admin pages remain inside `AdminLayout`; `MockGoogleAd` and `SupportChatbot` are omitted from all `/admin/*` routes.
 
 ---
-
 ## 5. Authentication
 
 Authentication is handled by **Supabase Auth** (email/password strategy).
@@ -118,9 +121,8 @@ Authentication is handled by **Supabase Auth** (email/password strategy).
 2. On success, user is redirected to `/`.
 
 ### 5.3 Admin Access
-- **Hardcoded bypass** in `AccessForm.jsx`: credentials `admin@tahak.com` / `admin123` skip Supabase entirely and redirect directly to `/admin`.
-- ⚠️ **Security Note:** This is a development-convenience shortcut. Before production hardening, admin authentication must be moved to a proper role-based system (e.g., Supabase RLS with an `admin` role or a server-side check).
 
+Admin sign-in uses Supabase Auth. After authentication, `AccessForm.jsx` checks for an `admin` row in `user_roles` and uses role metadata only as an initial fallback for routing. The `/admin/*` route is wrapped by `ProtectedRoute` which checks the session and queries `user_roles`; database RLS policies and `public.is_admin()` remain the authorization boundary for protected database operations. `Header.jsx` listens for auth changes and shows signed-in visitors an avatar menu with Profile, Book a Tour, and Sign Out actions.
 ### 5.4 Supabase Client Configuration
 Located at `src/supaBaseClient.js`. Reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from environment variables (`.env`).
 
@@ -132,11 +134,11 @@ The app uses React's built-in Context API. There is no external state management
 
 ### 6.1 DataContext (`src/contexts/DataContext.jsx`)
 - **Scope:** Global
-- **Manages:** `packages` (tour packages array) and `activities` (individual activity items)
-- **Persistence:** Both states are synced to `localStorage` via `useEffect`. On initialization, state is hydrated from `localStorage` with a fallback to hardcoded defaults if none exist.
-- **Consumers:** `Packages.jsx`, `ManagePackages.jsx`, `ManageActivities.jsx`, `Create.jsx`
-- **Known limitation:** localStorage is client-only and per-browser. Changes made in the Admin panel do not propagate to other users' sessions — this reflects the current development stage.
-
+- **Manages:** `packages` and `activities` arrays.
+- **Initial state and fallback:** Synchronously hydrates from `localStorage` or canonical defaults so the first render works immediately and offline. `tahak_packages` and `tahak_activities` remain the local cache keys.
+- **Live refresh:** On mount, fetches active packages and activities in parallel from Supabase. Successful rows replace context state and refresh localStorage; errors retain the current cache/default values.
+- **Admin writes:** `ManagePackages.jsx` and `ManageActivities.jsx` perform CRUD directly against Supabase and call the context setters after successful mutations so the tourist-facing cache stays in sync.
+- **Consumers:** `Packages.jsx`, `Create.jsx`, `ManagePackages.jsx`, and `ManageActivities.jsx`.
 ### 6.2 LanguageContext (`src/contexts/LanguageContext.jsx`)
 - **Scope:** Global
 - **Manages:** `language` (default: `'EN'`), `t` (memoized translation object)
@@ -154,12 +156,14 @@ The app uses React's built-in Context API. There is no external state management
 | `Header.jsx`      | Site-wide navigation bar                                            |
 | `Footer.jsx`      | Site-wide footer                                                    |
 | `AccessForm.jsx`  | Login / Register form with Supabase auth integration               |
+| `ProtectedRoute.jsx` | Session and `user_roles` authorization for protected routes        |
 | `ContactForm.jsx` | Contact / inquiry form section                                      |
 | `Button.jsx`      | Reusable button primitive                                           |
 | `LoadingScreen.jsx` | Full-screen loading splash on initial app mount (2s timer)       |
 | `ScrollToTop.jsx` | Resets scroll position to top on route change                       |
 | `SupportChatbot.jsx` | Floating in-app chatbot with keyword-based knowledge base        |
 | `MockGoogleAd.jsx` | Placeholder for ad monetization (non-admin routes only)           |
+| `SeedToast.jsx`  | Transient feedback for seed awards and errors                       |
 | `Switch.jsx`      | Reusable toggle switch UI primitive                                 |
 
 ### 7.2 Tourist Pages (`src/pages/TouristPages/`)
@@ -174,15 +178,16 @@ The app uses React's built-in Context API. There is no external state management
 | `FAQs.jsx`        | `/faqs`          | Frequently asked questions accordion               |
 | `Booking.jsx`     | `/booking`       | Quote request form (name, email, phone, date, guests, notes) |
 | `PrivacyPolicy.jsx` | `/privacy-policy` | Legal privacy policy page                       |
-| `Profile.jsx`     | `/profile`       | Authenticated user profile and booking history     |
+| `Profile.jsx`     | `/profile`       | Authenticated profile, seed balance/history, profile completion bonus, and booking history |
 
 ### 7.3 Admin Pages (`src/pages/AdminPages/`)
 
 | Page                  | Route               | Description                                     |
 |-----------------------|---------------------|-------------------------------------------------|
 | `Dashboard.jsx`       | `/admin`            | KPI stats cards + Recharts area/pie charts (mock data) |
-| `ManagePackages.jsx`  | `/admin/packages`   | CRUD for tour packages via `DataContext`         |
-| `ManageActivities.jsx`| `/admin/activities` | CRUD for individual activities via `DataContext` |
+| `ManagePackages.jsx`  | `/admin/packages`   | Supabase package CRUD, synchronized to `DataContext` |
+| `ManageActivities.jsx`| `/admin/activities` | Supabase activity CRUD, synchronized to `DataContext` |
+| `BookingDesk.jsx`     | `/admin/bookings`   | Supabase booking review and status management |
 
 ### 7.4 Layouts (`src/layouts/`)
 
@@ -218,54 +223,50 @@ The app uses React's built-in Context API. There is no external state management
 
 ## 10. Data Flow
 
-### 10.1 Package & Activity CRUD (Admin → Tourist)
+### 10.1 Package and Activity Reads / CRUD
 
-```
-Admin Panel
-  ManagePackages / ManageActivities
-        │ setPackages / setActivities (via DataContext)
-        ▼
-   DataContext state (React in-memory)
-        │ useEffect sync
-        ▼
-   localStorage ('tahak_packages', 'tahak_activities')
-        │ rehydrated on page load
-        ▼
-   Tourist Pages
-  (Packages.jsx, Create.jsx)
-```
+`DataContext` first provides synchronous localStorage or canonical default data, then uses `Promise.all` on mount to query active `packages` and `activities` from Supabase. The results update context and its existing localStorage cache. The admin pages use direct Supabase insert/update/delete calls, then synchronize successful results through `setPackages` or `setActivities`.
 
-> All data mutations from the admin panel currently persist to `localStorage` only. There is no Supabase database write for packages/activities at this time.
+### 10.2 Booking Request and Rate Limit Flow
 
-### 10.2 Booking Request Flow
-
-```
-Tourist fills Booking form (/booking)
-        │ validate() — client-side checks
-        ▼
-   setTimeout(1500ms) — simulated submission
-        │
-        ▼
-   Success state → "Request Received" confirmation UI
+```text
+Booking.jsx: client validation + authenticated session token (when signed in)
+  → POST /api/bookings
+  → Upstash sliding-window limit: 5 submissions / 10 minutes
+      (in-memory sliding window when Upstash is not configured locally)
+  → validate request, verify optional bearer token, insert into bookings
+  → optionally redeem 500 seeds for 5% off; award 100 seeds for authenticated booking
+  → HTTP 201 confirmation
 ```
 
-> ⚠️ The booking form does not currently submit to any backend (Supabase or otherwise). It simulates a submission with a timer. This is a known gap for production readiness.
+Guest booking inquiries are allowed. Authenticated booking inquiries are associated with the user. The API uses the Supabase anon key and verified user token, not a service-role key.
+
+### 10.3 Contact Inquiries
+
+`ContactForm.jsx` extracts and trims name, email, and message, then inserts directly into `contact_messages`. It displays a success state only after a successful insert and keeps the form visible with an error alert on failure.
+
+### 10.4 Seed System
+
+`seeds` stores current and lifetime totals; `seed_transactions` records earning and redemption events. `src/utils/seedHelper.js` awards seeds and records the transaction. Current awards include +5 for ad views (`MockGoogleAd.jsx`), +20 for ad clicks, +100 for authenticated bookings (`api/bookings.js`), and a one-time +50 profile completion reward (`Profile.jsx`). Booking redemption deducts 500 current seeds and records a negative `redemption` transaction for a 5% estimated booking discount. `SeedToast.jsx` provides transient award feedback; `Profile.jsx` displays balances and transaction history.
 
 ---
 
 ## 11. Environment Variables
 
-Stored in `.env` (gitignored). Required variables:
+Configure client variables in `.env` and server variables in Vercel project settings:
 
-| Variable               | Description                          |
-|------------------------|--------------------------------------|
-| `VITE_SUPABASE_URL`    | Supabase project URL                 |
-| `VITE_SUPABASE_ANON_KEY` | Supabase anonymous public API key  |
+| Variable | Used by | Description |
+|---|---|---|
+| `VITE_SUPABASE_URL` | Browser | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Browser | Public anon key, governed by RLS |
+| `SUPABASE_URL` | Booking API | Server-side Supabase URL (falls back to `VITE_SUPABASE_URL`) |
+| `SUPABASE_ANON_KEY` | Booking API | Server-side anon key (falls back to `VITE_SUPABASE_ANON_KEY`) |
+| `UPSTASH_REDIS_REST_URL` | Booking API | Optional Upstash Redis REST endpoint; omit for the local in-memory limiter |
+| `UPSTASH_REDIS_REST_TOKEN` | Booking API | Optional Upstash Redis REST token; configure together with the URL |
 
-All Vite environment variables must be prefixed with `VITE_` to be accessible in the browser bundle.
+Keep the Supabase service-role key out of browser code. Upstash variables are server-side and optional during local development.
 
 ---
-
 ## 12. Deployment
 
 The project is deployed on **Vercel**.
@@ -307,26 +308,32 @@ src/assets/
 
 ## 14. Known Issues & Technical Debt
 
-| # | Issue | Severity | Notes |
-|---|-------|----------|-------|
-| 1 | Hardcoded admin credentials in `AccessForm.jsx` | HIGH | Must be replaced with Supabase role-based auth before production |
-| 2 | Booking form submits to no backend | HIGH | Needs Supabase table + real form submission logic |
-| 3 | Package/activity data stored in `localStorage` only | MEDIUM | Admin changes are not persisted to a database; data is per-browser |
-| 4 | Admin dashboard displays mock/static data | MEDIUM | Revenue, booking counts, and recent activity are all hardcoded |
-| 5 | No route guards on `/admin` routes | HIGH | Any user who knows the URL can access the admin panel |
-| 6 | No authentication state check on `/profile` | MEDIUM | Profile page should redirect unauthenticated users to `/access` |
-| 7 | `Admin/bookings`, `Admin/users`, `Admin/settings` are stubs | LOW | Placeholder `div` elements, not yet implemented |
+### Resolved
+
+| # | Issue | Resolution |
+|---|---|---|
+| 1 | Hardcoded admin credentials | Access uses Supabase Auth and role-based route protection. |
+| 2 | Booking form had no backend | Booking inquiries are rate-limited, validated, and inserted through `api/bookings.js`. |
+| 3 | Package/activity changes were localStorage-only | Admin CRUD persists directly to Supabase; DataContext keeps a local cache. |
+| 5 | Admin routes had no route guard | `/admin/*` is protected by `ProtectedRoute requiredRole="admin"`. |
+| 6 | Profile did not check authentication | Profile verifies the user and redirects signed-out visitors to `/access`. |
+| 7 | Booking desk was a placeholder | `/admin/bookings` is implemented as `BookingDesk`. |
+
+### Open
+
+| # | Issue | Notes |
+|---|---|---|
+| 4 | Admin dashboard displays mock/static metrics | Revenue, booking counts, and recent activity still use mock data. |
+| 7 | `/admin/users` and `/admin/settings` are placeholders | These routes still render placeholder content. |
+| 8 | Referral and review seed events are not wired | Their sources are accepted by the seed transaction schema, but no earning flows are implemented. |
 
 ---
 
 ## 15. Recommended Next Steps
 
-1. **Protect admin routes** — implement a higher-order component or loader that checks Supabase session and user role before rendering admin pages.
-2. **Wire bookings to Supabase** — create a `bookings` table, submit form data via `supabase.from('bookings').insert(...)`, and surface real data on the Dashboard.
-3. **Move packages/activities to Supabase** — migrate from localStorage to a `packages` and `activities` table so admin changes are live for all users.
-4. **Replace hardcoded admin login** — assign an `admin` custom claim or role in Supabase and enforce it server-side.
-5. **Implement `/profile`** — show a user's active and past bookings by querying the `bookings` table filtered by `user_id`.
-6. **Add loading/error states** — most pages assume data is always available; add skeleton loaders and error boundaries.
+1. Replace mock Dashboard metrics with live booking and activity data.
+2. Implement `/admin/users` and `/admin/settings` when those workflows are defined.
+3. Implement referral and review seed-award flows if those earning programs are approved.
 
 ---
 

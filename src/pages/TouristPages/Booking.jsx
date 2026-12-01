@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import ContactForm from "../../components/ContactForm";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Calendar, Users, Mail, Phone, User, CheckCircle2, ArrowLeft } from "lucide-react";
+import { Calendar, Users, Mail, Phone, User, CheckCircle2, ArrowLeft, Leaf } from "lucide-react";
 import { useUnsavedChanges } from "../../hooks/useUnsavedChanges";
 import { useData } from "../../contexts/DataContext";
 import { useLanguage } from "../../contexts/LanguageContext";
@@ -53,7 +53,46 @@ export default function Booking() {
     const [error, setError] = useState("");
     const [rateLimitMinutes, setRateLimitMinutes] = useState(null);
     const [fieldErrors, setFieldErrors] = useState({});
+    const [userSeeds, setUserSeeds] = useState(0);
+    const [hasAuthenticatedUser, setHasAuthenticatedUser] = useState(false);
+    const [useSeedDiscount, setUseSeedDiscount] = useState(false);
+    const [redemptionToast, setRedemptionToast] = useState(false);
     const [{ minBookingDate, maxBookingDate }] = useState(getBookingDateBounds);
+
+    useEffect(() => {
+        let isMounted = true;
+        const loadSeedBalance = async () => {
+            try {
+                const { data: { user } = {}, error: authError } = await supabase.auth.getUser();
+                if (authError) throw authError;
+                if (!isMounted || !user) return;
+                setHasAuthenticatedUser(true);
+                const { data: seedRow, error: seedError } = await supabase
+                    .from('seeds')
+                    .select('total_seeds')
+                    .eq('user_id', user.id)
+                    .maybeSingle();
+                if (seedError) throw seedError;
+                if (isMounted) setUserSeeds(Number(seedRow?.total_seeds) || 0);
+            } catch (seedError) {
+                console.warn('Could not load booking seed balance:', seedError);
+            }
+        };
+        loadSeedBalance();
+        return () => { isMounted = false; };
+    }, []);
+
+    useEffect(() => {
+        if (!redemptionToast) return undefined;
+        const timer = setTimeout(() => setRedemptionToast(false), 3000);
+        return () => clearTimeout(timer);
+    }, [redemptionToast]);
+
+    const guests = Number(formData.guests) || 2;
+    const basePrice = Number(String(selectedPackage?.price ?? 0).replace(/,/g, '')) || 0;
+    const subtotal = basePrice * guests;
+    const discountAmount = useSeedDiscount && userSeeds >= 500 ? Math.round(subtotal * 0.05) : 0;
+    const finalTotal = subtotal - discountAmount;
 
     // Block navigation only if not submitted and form is dirty
     const isDirty = !submitted && (formData.fullName !== "" || formData.email !== "" || formData.phone !== "" || formData.requests !== "");
@@ -114,6 +153,7 @@ export default function Booking() {
                     ...formData,
                     packageId: selectedPackage?.id || null,
                     customActivities: location.state?.customActivities || null,
+                    redeemSeeds: useSeedDiscount && userSeeds >= 500,
                 }),
             });
             const responseBody = await response.json().catch(() => ({}));
@@ -146,6 +186,7 @@ export default function Booking() {
             }
 
             if (response.status === 201) {
+                if (responseBody.redeemedSeeds) setRedemptionToast(true);
                 setSeedToast({ type: 'success', amount: 100, label: t.seedToastBookingReward });
             }
             setSubmitted(true);
@@ -165,11 +206,18 @@ export default function Booking() {
             onDismiss={() => setSeedToast(null)}
         />
     );
+    const redemptionToastElement = redemptionToast && (
+        <div role="status" aria-live="polite" className="fixed left-4 right-4 top-36 z-[10002] mx-auto flex w-fit items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800 shadow-lg sm:left-auto sm:right-4">
+            <Leaf size={16} className="text-emerald-600" aria-hidden="true" />
+            <span>{t.bookingSeedRedeemedToast}</span>
+        </div>
+    );
 
     if (submitted) {
         return (
             <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 md:p-10 text-center font-primary-text">
                 {seedToastElement}
+                {redemptionToastElement}
                 <div className="bg-white p-8 md:p-12 rounded-3xl shadow-sm border border-border max-w-lg w-full">
                     <div className="w-16 h-16 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto mb-4">
                         <CheckCircle2 size={32} />
@@ -195,6 +243,7 @@ export default function Booking() {
         <div className="min-h-screen bg-background font-primary-text">
             <Header />
             {seedToastElement}
+            {redemptionToastElement}
             <main className="pt-28 md:pt-36 pb-16 md:pb-20 px-6 md:px-10 max-w-6xl mx-auto">
                 {(error || rateLimitMinutes) && (
                     <div role="alert" className="text-red-700 text-center mb-6 bg-red-50 border border-red-200 p-4 rounded-xl text-sm font-medium">
@@ -280,7 +329,7 @@ export default function Booking() {
                             <InputField label="Phone Number" type="tel" value={formData.phone} error={fieldErrors.phone} icon={<Phone size={18} />} onChange={handleFieldChange('phone')} />
                             <div>
                                 <label className="block text-xs md:text-sm font-bold text-accent mb-2">Number of Guests</label>
-                                <select className="w-full p-4 border border-border rounded-xl bg-background text-sm md:text-base cursor-pointer" onChange={handleFieldChange('guests')}>
+                                <select value={formData.guests} className="w-full p-4 border border-border rounded-xl bg-background text-sm md:text-base cursor-pointer" onChange={handleFieldChange('guests')}>
                                     {[1,2,3,4,5,6,7,8,9,10].map(n => <option key={n} value={n}>{n} {n === 1 ? 'Guest' : 'Guests'}</option>)}
                                 </select>
                             </div>
@@ -299,6 +348,30 @@ export default function Booking() {
                                 onChange={handleFieldChange('requests')}
                             />
                         </div>
+                        {selectedPackage && (
+                            <section aria-label="Booking price estimate" className="rounded-2xl border border-border bg-background p-4">
+                                <h4 className="mb-3 font-bold text-accent">{t.bookingEstimatedPrice}</h4>
+                                <div className="space-y-2 text-sm">
+                                    <div className="flex justify-between gap-4 text-primary-text-color/75"><span>{t.bookingSubtotal}</span><span>₱{subtotal.toLocaleString()}</span></div>
+                                    {discountAmount > 0 && <div className="flex justify-between gap-4 font-semibold text-emerald-700"><span>{t.bookingSeedDiscount}</span><span>-₱{discountAmount.toLocaleString()}</span></div>}
+                                    <div className="flex justify-between gap-4 border-t border-border pt-2 font-bold text-accent"><span>{t.bookingEstimatedTotal}</span><span>₱{finalTotal.toLocaleString()}</span></div>
+                                </div>
+                            </section>
+                        )}
+                        {hasAuthenticatedUser ? userSeeds >= 500 ? (
+                            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-primary-text-color">
+                                <Leaf size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                                <span className="min-w-0 flex-1">
+                                    <span className="block font-bold text-accent">🌱 {t.bookingSeedRedeemTitle}</span>
+                                    <span className="mt-1 block text-sm text-primary-text-color/70">{t.bookingSeedBalance.replace('{count}', userSeeds)}</span>
+                                </span>
+                                <input type="checkbox" checked={useSeedDiscount} onChange={e => setUseSeedDiscount(e.target.checked)} className="mt-1 size-5 accent-primary" />
+                            </label>
+                        ) : (
+                            <p className="rounded-xl bg-primary/5 px-4 py-3 text-sm text-primary-text-color/70">🌱 {t.bookingSeedLocked.replace('{count}', userSeeds)}</p>
+                        ) : (
+                            <p className="text-sm text-primary-text-color/60">🌱 {t.bookingSeedSignIn}</p>
+                        )}
                         <button type="submit" disabled={loading} className="w-full p-4 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition text-sm md:text-base shadow-md cursor-pointer disabled:opacity-50">
                             {loading ? "Sending Request..." : "Request a Quote"}
                         </button>

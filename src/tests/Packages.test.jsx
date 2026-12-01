@@ -10,6 +10,25 @@ import { DataProvider } from '../contexts/DataContext';
 import { LanguageProvider } from '../contexts/LanguageContext';
 
 const mockNavigate = vi.fn();
+const { mockAuthUser, mockAuthListener, mockOrder, mockEq } = vi.hoisted(() => ({
+    mockAuthUser: vi.fn().mockResolvedValue({ data: { user: null } }),
+    mockAuthListener: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+    mockOrder: vi.fn().mockResolvedValue({ data: null, error: null }),
+    mockEq: vi.fn(() => ({ order: mockOrder })),
+}));
+
+vi.mock('../supaBaseClient', () => ({
+    supabase: {
+        auth: {
+            getUser: mockAuthUser,
+            onAuthStateChange: mockAuthListener,
+        },
+        from: vi.fn(() => ({
+            select: vi.fn(() => ({ eq: mockEq, order: mockOrder })),
+        })),
+    },
+}));
+
 vi.mock('react-router-dom', async () => {
     const actual = await vi.importActual('react-router-dom');
     return {
@@ -96,6 +115,10 @@ describe('Packages Helper Functions', () => {
 describe('Packages Component UI', () => {
     beforeEach(() => {
         mockNavigate.mockClear();
+        mockAuthUser.mockClear();
+        mockAuthListener.mockClear();
+        mockOrder.mockClear();
+        mockEq.mockClear();
     });
 
     const renderPackages = () => {
@@ -112,59 +135,59 @@ describe('Packages Component UI', () => {
 
     it('renders the header title and description without a hero banner', () => {
         renderPackages();
-        expect(screen.getByRole('heading', { level: 1, name: /Our Sacred Journeys/i })).toBeInTheDocument();
-        expect(screen.getByText(/Choose from our three signature retreats/i)).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1, name: 'Three journeys into Banahaw' })).toBeInTheDocument();
+        expect(screen.getByText(/Hilot, Kawa soaks, forest bathing, and FarmKO meals on Mount Banahaw/i)).toBeInTheDocument();
     });
 
-    it('renders trust assurance badges', () => {
+    it('renders the optional package enrichment highlights', () => {
         renderPackages();
-        expect(screen.getByText('Banahaw Stewards')).toBeInTheDocument();
-        expect(screen.getByText('Farm-to-Table')).toBeInTheDocument();
-        expect(screen.getByText('24h Confirmation')).toBeInTheDocument();
-        expect(screen.getByText('Flexible Reschedule')).toBeInTheDocument();
+        expect(screen.getByText('Optional enrichments on any package')).toBeInTheDocument();
+        expect(screen.getByText('Baybayin Affirmation — calligraphy of your chosen word')).toBeInTheDocument();
+        expect(screen.getByText('Native Tree Planting — take a seedling home')).toBeInTheDocument();
+        expect(screen.getByText('Flexible reschedule — change your dates at no fee')).toBeInTheDocument();
     });
 
     it('renders the 3 official packages from TOUR_PACKAGES.md', () => {
         renderPackages();
-        expect(screen.getByText('Kapwa Package (3D2N)')).toBeInTheDocument();
-        expect(screen.getByText('Ugnayan Package (2D1N)')).toBeInTheDocument();
-        expect(screen.getByText('Sama-Sama Package (Day Tour)')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Kapwa Package (3D2N)' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Ugnayan Package (2D1N)' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Sama-Sama Package (Day Tour)' })).toBeInTheDocument();
     });
 
     it('filters packages dynamically through search input', () => {
         renderPackages();
-        const searchInput = screen.getByPlaceholderText(/Search by name, duration, or ritual/i);
+        const searchInput = screen.getByPlaceholderText('Search packages');
         
         fireEvent.change(searchInput, { target: { value: 'Kapwa' } });
-        expect(screen.getByText('Kapwa Package (3D2N)')).toBeInTheDocument();
-        expect(screen.queryByText('Sama-Sama Package (Day Tour)')).not.toBeInTheDocument();
+        expect(screen.getByText('1 of 3 packages')).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { level: 2, name: 'Sama-Sama Package (Day Tour)' })).not.toBeInTheDocument();
     });
 
     it('displays empty state and allows resetting filters', () => {
         renderPackages();
-        const searchInput = screen.getByPlaceholderText(/Search by name, duration, or ritual/i);
+        const searchInput = screen.getByPlaceholderText('Search packages');
         
         fireEvent.change(searchInput, { target: { value: 'NonexistentExperience12345' } });
         expect(screen.getByText('No matching packages')).toBeInTheDocument();
 
-        const clearBtn = screen.getByRole('button', { name: /Clear filters/i });
+        const clearBtn = screen.getByRole('button', { name: /Show all packages/i });
         fireEvent.click(clearBtn);
-        expect(screen.getByText('Kapwa Package (3D2N)')).toBeInTheDocument();
+        expect(screen.getByText('3 of 3 packages')).toBeInTheDocument();
     });
 
-    it('opens Quick View modal with itinerary when "Full Itinerary" is clicked', () => {
+    it('opens Quick View modal with itinerary when "Full itinerary" is clicked', () => {
         renderPackages();
-        const viewDetailsButtons = screen.getAllByRole('button', { name: /Full Itinerary/i });
+        const viewDetailsButtons = screen.getAllByRole('button', { name: /Full itinerary/i });
         fireEvent.click(viewDetailsButtons[0]);
 
-        expect(screen.getByText("What's Included")).toBeInTheDocument();
+        expect(screen.getByText(/What.s Included/i)).toBeInTheDocument();
         expect(screen.getByText("Daily Breakdown & Rituals")).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /Proceed to Book/i })).toBeInTheDocument();
 
         // Close modal
         const closeBtn = screen.getByLabelText('Close modal');
         fireEvent.click(closeBtn);
-        expect(screen.queryByText("What's Included")).not.toBeInTheDocument();
+        expect(screen.queryByText(/What.s Included/i)).not.toBeInTheDocument();
     });
 
     it('navigates to /booking with selectedPackage state when "Book Now" is clicked', () => {
@@ -179,9 +202,9 @@ describe('Packages Component UI', () => {
         }));
     });
 
-    it('navigates to /create when custom builder button is clicked', () => {
+    it('navigates to /create when the custom builder button is clicked', () => {
         renderPackages();
-        const customBtn = screen.getByRole('button', { name: /Build Custom Package/i });
+        const customBtn = screen.getByRole('button', { name: /Start building/i });
         fireEvent.click(customBtn);
 
         expect(mockNavigate).toHaveBeenCalledWith('/create');
@@ -189,9 +212,9 @@ describe('Packages Component UI', () => {
 
     it('toggles FAQ accordions', () => {
         renderPackages();
-        const faqQuestion = screen.getByText(/What makes Tahak's three core packages unique\?/i);
+        const faqQuestion = screen.getByText(/What makes Tahak's three packages distinct\?/i);
         fireEvent.click(faqQuestion);
 
-        expect(screen.getByText(/Our three official packages—Sama-Sama/i)).toBeInTheDocument();
+        expect(screen.getByText(/Kapwa \(3D2N\), Ugnayan \(2D1N\), and Sama-Sama \(Day Tour\) bring together/i)).toBeInTheDocument();
     });
 });
